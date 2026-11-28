@@ -1,5 +1,6 @@
 import { CalendarDays } from "lucide-react";
 import { toast } from "sonner";
+import { useNavigate } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { MENTOR, type Course } from "@/data/courses";
 import { useUI } from "@/components/layout/ui-context";
@@ -7,13 +8,14 @@ import { CourseThumb } from "./CourseThumb";
 
 export function CourseCard({ course }: { course: Course }) {
   const { openDialog } = useUI();
+  const navigate = useNavigate();
   const locked = course.status === "locked";
   const showProgress = course.status === "in-progress" || course.status === "completed";
 
   const onAction = () => {
     switch (course.action) {
       case "masterclass":
-        return openDialog("masterclass");
+        return navigate({ to: "/workshops" });
       case "bonus":
         return openDialog("bonus");
       case "unlock":

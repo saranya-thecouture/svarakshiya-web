@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Bell, BookOpen, Gift, LifeBuoy, Menu, Users, Video, ChevronDown } from "lucide-react";
+import { Bell, BookOpen, LifeBuoy, Menu, Users, Video, ChevronDown } from "lucide-react";
 import { useState, type ComponentType } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
@@ -22,21 +22,20 @@ const ALERTS = [
 ];
 
 type NavItem = { label: string; icon: ComponentType<{ className?: string }> } & (
-  | { to: "/" | "/community" }
-  | { action: "masterclass" | "bonus" | "help" }
+  | { to: "/" | "/community" | "/workshops" }
+  | { action: "help" }
 );
 
 const NAV: NavItem[] = [
   { label: "Courses", icon: BookOpen, to: "/" },
   { label: "Community", icon: Users, to: "/community" },
-  { label: "Live Workshops", icon: Video, action: "masterclass" },
-  { label: "Bonus Vault", icon: Gift, action: "bonus" },
+  { label: "Live Workshops", icon: Video, to: "/workshops" },
   { label: "Help Desk", icon: LifeBuoy, action: "help" },
 ];
 
 function NavTabs({ vertical = false, onNavigate }: { vertical?: boolean; onNavigate?: () => void }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const { openDialog, setSupportOpen } = useUI();
+  const { setSupportOpen } = useUI();
   const base = vertical
     ? "flex w-full items-center gap-3 rounded-lg px-3 py-3 text-sm font-bold uppercase tracking-wide"
     : "relative flex h-[68px] flex-col items-center justify-center gap-1 px-3 text-[11px] font-bold uppercase tracking-wide transition-colors";
@@ -67,8 +66,7 @@ function NavTabs({ vertical = false, onNavigate }: { vertical?: boolean; onNavig
             className={cls}
             onClick={() => {
               onNavigate?.();
-              if (item.action === "help") setSupportOpen(true);
-              else openDialog(item.action);
+              setSupportOpen(true);
             }}
           >
             {inner}
