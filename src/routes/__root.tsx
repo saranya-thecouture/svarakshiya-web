@@ -12,6 +12,14 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { UIProvider } from "@/components/layout/ui-context";
+import { SiteHeader } from "@/components/layout/SiteHeader";
+import { SupportButton } from "@/components/layout/SupportButton";
+import { CourseDialogs } from "@/components/courses/CourseDialogs";
+import { Toaster } from "@/components/ui/sonner";
+
+// Applies the saved theme before first paint so dark mode never flashes light.
+const THEME_SCRIPT = `try{if(localStorage.getItem("svarakshiya-theme")==="dark")document.documentElement.classList.add("dark")}catch(e){}`;
 
 function NotFoundComponent() {
   return (
@@ -75,27 +83,29 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: () => ({
-    // Replace these placeholders with the app's name and description when first building the app.
-    // Each content route, / included, must still set its own head(). Never add og:image or
-    // twitter:image here: every page without its own would inherit the root's preview image.
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Lovable App" },
-      { name: "description", content: "Lovable Generated Project" },
-      { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Lovable App" },
-      { property: "og:description", content: "Lovable Generated Project" },
+      { title: "Svarakshiya Fashion Academy — Learner Dashboard" },
+      { name: "description", content: "Courses, live masterclasses and community for Svarakshiya Fashion Academy learners." },
+      { name: "author", content: "Svarakshiya Fashion Academy" },
+      { property: "og:title", content: "Svarakshiya Fashion Academy — Learner Dashboard" },
+      { property: "og:description", content: "Courses, live masterclasses and community for Svarakshiya Fashion Academy learners." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:site", content: "@Lovable" },
     ],
     links: [
       {
         rel: "stylesheet",
         href: appCss,
       },
-      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+      { rel: "preconnect", href: "https://fonts.googleapis.com" },
+      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
+      {
+        rel: "stylesheet",
+        href: "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap",
+      },
     ],
   }),
   shellComponent: RootShell,
@@ -106,8 +116,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         <HeadContent />
       </head>
       <body>
@@ -124,7 +135,13 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <Outlet />
+      <UIProvider>
+        <SiteHeader />
+        <Outlet />
+        <CourseDialogs />
+        <SupportButton />
+        <Toaster position="bottom-left" />
+      </UIProvider>
     </QueryClientProvider>
   );
 }

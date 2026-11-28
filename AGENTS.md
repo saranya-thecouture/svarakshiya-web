@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- All app data is local demo data in `src/data/*` with local React state; no backend until sign-in/progress/Razorpay are requested. Why: brief says those services aren't connected yet.
+- Course filtering lives in the pure `src/lib/course-filters.ts`, covered by `src/test/course-filters.test.ts`. Why: keeps the rule testable apart from UI.
+- Theme is a `.dark` class on <html>, set before paint by an inline script in `__root.tsx` and saved under localStorage `svarakshiya-theme`. Why: avoids a light flash for dark-mode users.
+- Shared dialogs (masterclass, bonuses, upgrade, Zoom) and the support popover are opened through `UIProvider` in `src/components/layout/ui-context.tsx`. Why: header tabs and cards on any page open the same dialogs.
