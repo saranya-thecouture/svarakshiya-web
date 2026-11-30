@@ -1,6 +1,6 @@
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, useContext, useState, type ReactNode } from 'react';
 
-export type DialogKind = "masterclass" | "bonus" | "upgrade" | "zoom" | null;
+export type DialogKind = 'masterclass' | 'bonus' | 'upgrade' | 'zoom' | null;
 
 interface UIState {
   dialog: DialogKind;
@@ -38,6 +38,6 @@ export function UIProvider({ children }: { children: ReactNode }) {
 
 export function useUI() {
   const ctx = useContext(UIContext);
-  if (!ctx) throw new Error("useUI must be used inside UIProvider");
+  if (!ctx) throw new Error('useUI must be used inside UIProvider');
   return ctx;
 }

@@ -1,21 +1,29 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
-import { COURSES } from "@/data/courses";
-import { DEFAULT_FILTERS, filterCourses, type CourseFilters } from "@/lib/course-filters";
-import { CoursesToolbar } from "@/components/courses/CoursesToolbar";
-import { CourseCard } from "@/components/courses/CourseCard";
-import { EmptyState } from "@/components/courses/EmptyState";
-import { SiteFooter } from "@/components/layout/SiteFooter";
+import { createFileRoute } from '@tanstack/react-router';
+import { useState } from 'react';
+import { COURSES } from '@/data/courses';
+import { DEFAULT_FILTERS, filterCourses, type CourseFilters } from '@/lib/course-filters';
+import { CoursesToolbar } from '@/components/courses/CoursesToolbar';
+import { CourseCard } from '@/components/courses/CourseCard';
+import { EmptyState } from '@/components/courses/EmptyState';
+import { SiteFooter } from '@/components/layout/SiteFooter';
 
-export const Route = createFileRoute("/")({
+export const Route = createFileRoute('/')({
   head: () => ({
     meta: [
-      { title: "Courses & Workshops — Svarakshiya Fashion Academy" },
-      { name: "description", content: "Your pattern-making courses, the live Kurti Masterclass on Zoom and the ₹6,995 bonus vault." },
-      { property: "og:title", content: "Courses & Workshops — Svarakshiya Fashion Academy" },
-      { property: "og:description", content: "Your pattern-making courses, the live Kurti Masterclass on Zoom and the ₹6,995 bonus vault." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
+      { title: 'Courses & Workshops — Svarakshiya Fashion Academy' },
+      {
+        name: 'description',
+        content:
+          'Your pattern-making courses, the live Kurti Masterclass on Zoom and the ₹6,995 bonus vault.',
+      },
+      { property: 'og:title', content: 'Courses & Workshops — Svarakshiya Fashion Academy' },
+      {
+        property: 'og:description',
+        content:
+          'Your pattern-making courses, the live Kurti Masterclass on Zoom and the ₹6,995 bonus vault.',
+      },
+      { property: 'og:type', content: 'website' },
+      { name: 'twitter:card', content: 'summary_large_image' },
     ],
   }),
   component: CoursesPage,
@@ -28,7 +36,10 @@ function CoursesPage() {
   return (
     <>
       <main className="mx-auto max-w-[1240px] px-5 pb-3 pt-7">
-        <CoursesToolbar filters={filters} onChange={(patch) => setFilters((f) => ({ ...f, ...patch }))} />
+        <CoursesToolbar
+          filters={filters}
+          onChange={(patch) => setFilters((f) => ({ ...f, ...patch }))}
+        />
         {results.length === 0 ? (
           <EmptyState onReset={() => setFilters(DEFAULT_FILTERS)} />
         ) : (
@@ -38,7 +49,9 @@ function CoursesPage() {
                 <CourseCard key={c.id} course={c} />
               ))}
             </div>
-            <p className="pb-9 pt-5 text-center text-sm text-muted-foreground">That’s it! No more courses to show.</p>
+            <p className="pb-9 pt-5 text-center text-sm text-muted-foreground">
+              That’s it! No more courses to show.
+            </p>
           </>
         )}
       </main>

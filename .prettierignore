@@ -1,8 +1,7 @@
 node_modules
 dist
-.output
-.vinxi
-pnpm-lock.yaml
-package-lock.json
+build
+coverage
+*.tsbuildinfo
 bun.lock
-routeTree.gen.ts
+src/types/api.d.ts

@@ -1,4 +1,4 @@
-export function Emblem({ className = "size-9" }: { className?: string }) {
+export function Emblem({ className = 'size-9' }: { className?: string }) {
   return (
     <svg viewBox="0 0 40 40" className={className} aria-hidden="true">
       <rect width="40" height="40" rx="10" className="fill-primary" />
@@ -9,7 +9,13 @@ export function Emblem({ className = "size-9" }: { className?: string }) {
         strokeWidth="2.6"
         strokeLinecap="round"
       />
-      <path d="M29 9 11 31" className="stroke-brass" strokeWidth="1.4" strokeLinecap="round" strokeDasharray="2 2.4" />
+      <path
+        d="M29 9 11 31"
+        className="stroke-brass"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+        strokeDasharray="2 2.4"
+      />
       <circle cx="29.4" cy="8.6" r="1.6" fill="none" className="stroke-brass" strokeWidth="1.2" />
     </svg>
   );
