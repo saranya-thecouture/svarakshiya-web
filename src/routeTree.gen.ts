@@ -8,80 +8,80 @@
 // You should NOT make any changes in this file as it will be overwritten.
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
-import { Route as rootRouteImport } from './routes/__root';
-import { Route as IndexRouteImport } from './routes/index';
-import { Route as CommunityRouteImport } from './routes/community';
-import { Route as WorkshopsRouteImport } from './routes/workshops';
+import { Route as rootRouteImport } from './routes/__root'
+import { Route as IndexRouteImport } from './routes/index'
+import { Route as CommunityRouteImport } from './routes/community'
+import { Route as WorkshopsRouteImport } from './routes/workshops'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 const CommunityRoute = CommunityRouteImport.update({
   id: '/community',
   path: '/community',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 const WorkshopsRoute = WorkshopsRouteImport.update({
   id: '/workshops',
   path: '/workshops',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute;
-  '/community': typeof CommunityRoute;
-  '/workshops': typeof WorkshopsRoute;
+  '/': typeof IndexRoute
+  '/community': typeof CommunityRoute
+  '/workshops': typeof WorkshopsRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute;
-  '/community': typeof CommunityRoute;
-  '/workshops': typeof WorkshopsRoute;
+  '/': typeof IndexRoute
+  '/community': typeof CommunityRoute
+  '/workshops': typeof WorkshopsRoute
 }
 export interface FileRoutesById {
-  __root__: typeof rootRouteImport;
-  '/': typeof IndexRoute;
-  '/community': typeof CommunityRoute;
-  '/workshops': typeof WorkshopsRoute;
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/community': typeof CommunityRoute
+  '/workshops': typeof WorkshopsRoute
 }
 export interface FileRouteTypes {
-  fileRoutesByFullPath: FileRoutesByFullPath;
-  fullPaths: '/' | '/community' | '/workshops';
-  fileRoutesByTo: FileRoutesByTo;
-  to: '/' | '/community' | '/workshops';
-  id: '__root__' | '/' | '/community' | '/workshops';
-  fileRoutesById: FileRoutesById;
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths: '/' | '/community' | '/workshops'
+  fileRoutesByTo: FileRoutesByTo
+  to: '/' | '/community' | '/workshops'
+  id: '__root__' | '/' | '/community' | '/workshops'
+  fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute;
-  CommunityRoute: typeof CommunityRoute;
-  WorkshopsRoute: typeof WorkshopsRoute;
+  IndexRoute: typeof IndexRoute
+  CommunityRoute: typeof CommunityRoute
+  WorkshopsRoute: typeof WorkshopsRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
     '/': {
-      id: '/';
-      path: '/';
-      fullPath: '/';
-      preLoaderRoute: typeof IndexRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/community': {
-      id: '/community';
-      path: '/community';
-      fullPath: '/community';
-      preLoaderRoute: typeof CommunityRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
+      id: '/community'
+      path: '/community'
+      fullPath: '/community'
+      preLoaderRoute: typeof CommunityRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/workshops': {
-      id: '/workshops';
-      path: '/workshops';
-      fullPath: '/workshops';
-      preLoaderRoute: typeof WorkshopsRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
+      id: '/workshops'
+      path: '/workshops'
+      fullPath: '/workshops'
+      preLoaderRoute: typeof WorkshopsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -89,7 +89,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   CommunityRoute: CommunityRoute,
   WorkshopsRoute: WorkshopsRoute,
-};
+}
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
-  ._addFileTypes<FileRouteTypes>();
+  ._addFileTypes<FileRouteTypes>()

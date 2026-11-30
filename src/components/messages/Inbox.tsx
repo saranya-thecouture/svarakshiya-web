@@ -1,7 +1,8 @@
 import { ArrowLeft, Plus, Search, Send } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { THREADS, type Thread } from '@/data/community';
+import type { Thread } from '@/data/community';
+import { useMessageThreads } from '@/hooks/useMessages';
 
 const FILTERS = ['All', 'Unread', 'Mentors', 'Masterclass'] as const;
 type Filter = (typeof FILTERS)[number];
@@ -16,7 +17,8 @@ function initials(name: string) {
 }
 
 export function Inbox({ onUnreadChange }: { onUnreadChange: (n: number) => void }) {
-  const [threads, setThreads] = useState<Thread[]>(THREADS);
+  const { data: initialThreads } = useMessageThreads();
+  const [threads, setThreads] = useState<Thread[]>(initialThreads);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>('All');
   const [query, setQuery] = useState('');

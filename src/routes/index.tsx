@@ -1,11 +1,11 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { useState } from 'react';
-import { COURSES } from '@/data/courses';
-import { DEFAULT_FILTERS, filterCourses, type CourseFilters } from '@/lib/course-filters';
-import { CoursesToolbar } from '@/components/courses/CoursesToolbar';
+import { EmptyState } from '@/components/common/EmptyState';
 import { CourseCard } from '@/components/courses/CourseCard';
-import { EmptyState } from '@/components/courses/EmptyState';
+import { CoursesToolbar } from '@/components/courses/CoursesToolbar';
 import { SiteFooter } from '@/components/layout/SiteFooter';
+import { useCourses } from '@/hooks/useCourses';
+import { DEFAULT_FILTERS, filterCourses, type CourseFilters } from '@/lib/course-filters';
 
 export const Route = createFileRoute('/')({
   head: () => ({
@@ -30,8 +30,9 @@ export const Route = createFileRoute('/')({
 });
 
 function CoursesPage() {
+  const { data: courses } = useCourses();
   const [filters, setFilters] = useState<CourseFilters>(DEFAULT_FILTERS);
-  const results = filterCourses(COURSES, filters);
+  const results = filterCourses(courses, filters);
 
   return (
     <>

@@ -1,2 +1,3 @@
-export * from '@/data/community';
-export * from '@/data/courses';
+export * from './courses.mock';
+export * from './workshops.mock';
+export * from './community.mock';

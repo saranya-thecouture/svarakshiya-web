@@ -2,12 +2,14 @@ import { CalendarDays } from 'lucide-react';
 import { toast } from 'sonner';
 import { useNavigate } from '@tanstack/react-router';
 import { Button } from '@/components/ui/button';
-import { MENTOR, type Course } from '@/data/courses';
+import type { Course } from '@/data/courses';
+import { useMentor } from '@/hooks/useCourses';
 import { useUI } from '@/components/layout/ui-context';
 import { CourseThumb } from './CourseThumb';
 
 export function CourseCard({ course }: { course: Course }) {
   const { openDialog } = useUI();
+  const { name: MENTOR } = useMentor();
   const navigate = useNavigate();
   const locked = course.status === 'locked';
   const showProgress = course.status === 'in-progress' || course.status === 'completed';

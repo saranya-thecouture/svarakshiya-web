@@ -10,7 +10,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import { POSTS, TIERS, TOPIC_TAGS, type Channel } from '@/data/community';
+import type { Channel } from '@/data/community';
+import { useCommunityMeta, useCommunityPosts } from '@/hooks/useCommunity';
 import { LiveBanner } from './LiveBanner';
 import { ContinueStrip, Leaderboard } from './FeedWidgets';
 import { PostCard } from './PostCard';
@@ -20,6 +21,8 @@ function toggle(list: string[], v: string, on: boolean) {
 }
 
 export function Feed({ channel, onBack }: { channel: Channel | null; onBack: () => void }) {
+  const { data: POSTS } = useCommunityPosts();
+  const { tiers: TIERS, topicTags: TOPIC_TAGS } = useCommunityMeta();
   const [tiers, setTiers] = useState<string[]>([]);
   const [tags, setTags] = useState<string[]>([]);
   const [open, setOpen] = useState(false);

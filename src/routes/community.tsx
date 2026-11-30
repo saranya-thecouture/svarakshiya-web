@@ -2,7 +2,8 @@ import { createFileRoute } from '@tanstack/react-router';
 import { PanelLeft } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
-import { CHANNEL_GROUPS, type Channel } from '@/data/community';
+import type { Channel } from '@/data/community';
+import { useChannelGroups } from '@/hooks/useCommunity';
 import { CommunitySidebar, type CommunityView } from '@/components/community/CommunitySidebar';
 import { Feed } from '@/components/community/Feed';
 import { Inbox } from '@/components/messages/Inbox';
@@ -29,14 +30,13 @@ export const Route = createFileRoute('/community')({
   component: CommunityPage,
 });
 
-const INITIAL_UNREAD: Record<string, number> = Object.fromEntries(
-  CHANNEL_GROUPS.flatMap((g) => g.channels).map((c) => [c.id, c.unread ?? 0]),
-);
-
 function CommunityPage() {
+  const { data: channelGroups } = useChannelGroups();
   const [view, setView] = useState<CommunityView>('feed');
   const [channel, setChannel] = useState<Channel | null>(null);
-  const [unread, setUnread] = useState(INITIAL_UNREAD);
+  const [unread, setUnread] = useState<Record<string, number>>(() =>
+    Object.fromEntries(channelGroups.flatMap((g) => g.channels).map((c) => [c.id, c.unread ?? 0])),
+  );
   const [messagesUnread, setMessagesUnread] = useState(2);
   const [collapsed, setCollapsed] = useState(false);
   const [drawer, setDrawer] = useState(false);

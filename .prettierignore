@@ -5,3 +5,4 @@ coverage
 *.tsbuildinfo
 bun.lock
 src/types/api.d.ts
+src/routeTree.gen.ts

@@ -18,9 +18,17 @@
 ## 2. Coding & Git Standards
 
 1. **Formatting & Types:** All code must pass Prettier (`bun run format:check`), ESLint (`bun run lint`), and TypeScript (`bun run typecheck`).
-2. **Clean Component Structure:** Keep API calls in `src/api/` or hooks, not inline inside large UI components. Prune unused Lovable/template packages before committing.
-3. **No Secret Leaks:** Never commit `.env` files. Only `VITE_*` public env vars belong in `.env.example`.
-4. **Pre-Commit & Pre-Push:** Never bypass Husky hooks (`--no-verify`). Fix all lint/type errors before committing or pushing.
+2. **Data Access via Hooks Only (`src/hooks/` + `src/mocks/`):**
+   - Pages and components **MUST NEVER** import mock data directly from `src/data/` or `src/mocks/`.
+   - Every data use-case must have its own dedicated hook in `src/hooks/` using **camelCase `use<Feature>.ts` naming** (e.g., `useCourses.ts`, `useWorkshops.ts`, `useCommunity.ts`, `useMessages.ts`).
+   - **Mandatory `isLovableMode` Guard:** Every data hook must check `if (isLovableMode)` (from `@/config/env`, enabled via `ENV=lovable`) and return mock data from page-separated files in `src/mocks/` (`courses.mock.ts`, `workshops.mock.ts`, `community.mock.ts`). Until a backend API endpoint is wired, the default fallback also returns the mock.
+3. **Component Organization (`ui/` vs `common/` vs `<feature>/`):**
+   - `src/components/ui/` — Core design-system primitives (shadcn/Radix buttons, inputs, forms, cards, dialogs).
+   - `src/components/common/` — Reusable cross-page components (e.g., `EmptyState`, shared feedback/cards). If a component can be reused on 2+ pages, move it here instead of keeping it inside a page/feature folder.
+   - `src/components/<feature>/` — Feature/page-specific components only (`courses/`, `community/`, `messages/`, `layout/`).
+4. **Theme Color Variables Only:** NEVER hardcode raw colors (`#hex`, `rgb()`, `oklch()`, or raw Tailwind palette classes like `bg-rose-500`) in components or CSS rules. Always define semantic CSS variables for **all themes** (`:root` light and `.dark` dark) in `src/styles.css` and use those variables/tokens everywhere.
+5. **No Secret Leaks:** Never commit `.env` files. Only public `VITE_*` / `ENV` vars belong in `.env.example`.
+6. **Pre-Commit & Pre-Push:** Never bypass Husky hooks (`--no-verify`). Fix all lint/type errors before committing or pushing.
 
 ---
 

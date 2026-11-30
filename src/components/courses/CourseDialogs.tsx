@@ -7,7 +7,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { BONUSES, MASTERCLASS } from '@/data/courses';
+import { useBonuses, useMasterclass } from '@/hooks/useWorkshops';
 import { useUI } from '@/components/layout/ui-context';
 
 const PRO_BENEFITS = [
@@ -19,6 +19,8 @@ const PRO_BENEFITS = [
 
 export function CourseDialogs() {
   const { dialog, closeDialog, upgradeItem } = useUI();
+  const { data: MASTERCLASS } = useMasterclass();
+  const { data: BONUSES } = useBonuses();
   const onOpenChange = (o: boolean) => !o && closeDialog();
 
   return (

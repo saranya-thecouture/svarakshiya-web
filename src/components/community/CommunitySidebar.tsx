@@ -13,7 +13,8 @@ import {
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { CHANNEL_GROUPS, type Channel } from '@/data/community';
+import type { Channel } from '@/data/community';
+import { useChannelGroups } from '@/hooks/useCommunity';
 import { useUI } from '@/components/layout/ui-context';
 
 export type CommunityView = 'feed' | 'messages';
@@ -32,6 +33,7 @@ interface Props {
 
 export function CommunitySidebar(p: Props) {
   const { openDialog } = useUI();
+  const { data: CHANNEL_GROUPS } = useChannelGroups();
   const [closedGroups, setClosedGroups] = useState<string[]>([]);
   const c = p.collapsed;
 

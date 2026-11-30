@@ -5,7 +5,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { DURATIONS, PROGRAMS } from '@/data/courses';
+import { useCourseFiltersMeta } from '@/hooks/useCourses';
 import type { CourseFilters, SearchScope, StatusFilter } from '@/lib/course-filters';
 import { FilterModal } from './FilterModal';
 
@@ -41,6 +41,7 @@ interface Props {
 }
 
 export function CoursesToolbar({ filters, onChange }: Props) {
+  const { programs: PROGRAMS, durations: DURATIONS } = useCourseFiltersMeta();
   const scope = SCOPES.find((s) => s.value === filters.scope) ?? SCOPES[0]!;
   return (
     <div>

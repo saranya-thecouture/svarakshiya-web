@@ -1,7 +1,7 @@
 import { Video } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { MASTERCLASS } from '@/data/courses';
+import { useMasterclass } from '@/hooks/useWorkshops';
 import { useUI } from '@/components/layout/ui-context';
 
 function parts(ms: number) {
@@ -16,6 +16,7 @@ function parts(ms: number) {
 
 export function LiveBanner() {
   const { openDialog } = useUI();
+  const { data: MASTERCLASS } = useMasterclass();
   // null until mounted: the countdown runs only in the browser to avoid a hydration mismatch.
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => {

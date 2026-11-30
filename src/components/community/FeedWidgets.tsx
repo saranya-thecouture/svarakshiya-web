@@ -1,7 +1,7 @@
 import { BookOpen, Trophy } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { LEADERBOARD } from '@/data/community';
+import { useLeaderboard } from '@/hooks/useCommunity';
 
 export function ContinueStrip() {
   return (
@@ -34,6 +34,7 @@ export function ContinueStrip() {
 }
 
 export function Leaderboard() {
+  const { data: LEADERBOARD } = useLeaderboard();
   const periods = Object.keys(LEADERBOARD) as (keyof typeof LEADERBOARD)[];
   return (
     <section className="rounded-xl border border-border bg-card p-4">

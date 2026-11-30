@@ -1,6 +1,14 @@
 import { Button } from '@/components/ui/button';
 
-export function EmptyState({ onReset }: { onReset: () => void }) {
+export function EmptyState({
+  onReset,
+  message = 'No matching courses found — try adjusting your filters or search terms.',
+  actionLabel = 'Reset all filters',
+}: {
+  onReset: () => void;
+  message?: string;
+  actionLabel?: string;
+}) {
   return (
     <div className="mx-auto my-8 max-w-lg overflow-hidden rounded-xl border border-dashed border-border bg-card">
       <div className="relative h-36 bg-surface-2 drafting-grid">
@@ -36,11 +44,9 @@ export function EmptyState({ onReset }: { onReset: () => void }) {
         </svg>
       </div>
       <div className="p-6 text-center">
-        <p className="font-semibold">
-          No matching courses found — try adjusting your filters or search terms.
-        </p>
-        <Button className="mt-4 rounded-lg" onClick={onReset}>
-          Reset All Filters
+        <p className="font-semibold">{message}</p>
+        <Button onClick={onReset} className="mt-4">
+          {actionLabel}
         </Button>
       </div>
     </div>

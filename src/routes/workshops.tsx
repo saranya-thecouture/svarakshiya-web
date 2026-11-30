@@ -18,7 +18,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from '@/components/ui/accordion';
-import { BONUSES, MASTERCLASS } from '@/data/courses';
+import { useBonuses, useMasterclass } from '@/hooks/useWorkshops';
 import { LiveBanner } from '@/components/community/LiveBanner';
 import { SiteFooter } from '@/components/layout/SiteFooter';
 
@@ -85,6 +85,8 @@ const FAQ = [
 ];
 
 function WorkshopsPage() {
+  const { data: MASTERCLASS } = useMasterclass();
+  const { data: BONUSES } = useBonuses();
   return (
     <>
       <main className="mx-auto max-w-[1240px] px-5 pb-16 pt-7">
@@ -228,6 +230,7 @@ function WorkshopsPage() {
 }
 
 function RegisterCard() {
+  const { data: MASTERCLASS } = useMasterclass();
   const [done, setDone] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
