@@ -4,7 +4,7 @@ import { Emblem } from '@/components/layout/Brand';
 
 export function AuthShell({ children }: { children: ReactNode }) {
   return (
-    <main className="drafting-grid relative flex min-h-[calc(100vh-4rem)] flex-col items-center justify-center bg-background px-4 py-10 sm:py-14">
+    <main className="drafting-grid relative flex min-h-screen flex-col items-center justify-center bg-background px-4 py-10 sm:py-14">
       {children}
       <p className="mt-8 text-center text-xs text-muted-foreground">
         © 2026 Svarakshiya Fashion Academy. All rights reserved.

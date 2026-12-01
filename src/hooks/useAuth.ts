@@ -26,8 +26,15 @@ async function post<T>(path: string, body: unknown): Promise<T> {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   });
-  const data = (await res.json().catch(() => ({}))) as { message?: string };
-  if (!res.ok) throw new Error(data.message ?? 'Something went wrong. Please try again.');
+  const data = (await res.json().catch(() => ({}))) as {
+    message?: string;
+    error?: { message?: string };
+  };
+  if (!res.ok) {
+    throw new Error(
+      data.error?.message ?? data.message ?? 'Something went wrong. Please try again.',
+    );
+  }
   return data as T;
 }
 
