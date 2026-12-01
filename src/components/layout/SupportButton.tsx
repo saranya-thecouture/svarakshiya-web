@@ -1,7 +1,7 @@
-import { Mail, MessageCircle, Video } from "lucide-react";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { useRouterState } from "@tanstack/react-router";
-import { useUI } from "./ui-context";
+import { Mail, MessageCircle, Video } from 'lucide-react';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { useRouterState } from '@tanstack/react-router';
+import { useUI } from './ui-context';
 
 function WhatsAppIcon({ className }: { className?: string }) {
   return (
@@ -14,13 +14,13 @@ function WhatsAppIcon({ className }: { className?: string }) {
 export function SupportButton() {
   const { supportOpen, setSupportOpen, openDialog } = useUI();
   // Sits higher on the community page so it never covers the message composer.
-  const raised = useRouterState({ select: (s) => s.location.pathname === "/community" });
+  const raised = useRouterState({ select: (s) => s.location.pathname === '/community' });
   return (
     <Popover open={supportOpen} onOpenChange={setSupportOpen}>
       <PopoverTrigger asChild>
         <button
           type="button"
-          className={`fixed right-5 z-50 ${raised ? "bottom-24" : "bottom-5"} flex items-center gap-2 rounded-full bg-whatsapp px-5 py-3 text-sm font-bold text-whatsapp-foreground shadow-lg transition-transform hover:scale-105`}
+          className={`fixed right-5 z-50 ${raised ? 'bottom-24' : 'bottom-5'} flex items-center gap-2 rounded-full bg-whatsapp px-5 py-3 text-sm font-bold text-whatsapp-foreground shadow-lg transition-transform hover:scale-105`}
         >
           <WhatsAppIcon className="size-5" /> Talk to Us
         </button>
@@ -35,20 +35,36 @@ export function SupportButton() {
             type="button"
             onClick={() => {
               setSupportOpen(false);
-              openDialog("zoom");
+              openDialog('zoom');
             }}
             className="flex w-full gap-3 rounded-lg p-3 text-left text-sm hover:bg-surface-2"
           >
             <Video className="size-4 shrink-0 text-brand" />
-            <span><span className="block font-semibold">Zoom link queries</span><span className="text-xs text-muted-foreground">Where's my 10 Dec masterclass invite?</span></span>
+            <span>
+              <span className="block font-semibold">Zoom link queries</span>
+              <span className="text-xs text-muted-foreground">
+                Where's my 10 Dec masterclass invite?
+              </span>
+            </span>
           </button>
-          <a href="mailto:info@svarakshiya.com" className="flex gap-3 rounded-lg p-3 text-sm hover:bg-surface-2">
+          <a
+            href="mailto:info@svarakshiya.com"
+            className="flex gap-3 rounded-lg p-3 text-sm hover:bg-surface-2"
+          >
             <Mail className="size-4 shrink-0 text-brand" />
-            <span><span className="block font-semibold">Email us</span><span className="text-xs text-muted-foreground">info@svarakshiya.com</span></span>
+            <span>
+              <span className="block font-semibold">Email us</span>
+              <span className="text-xs text-muted-foreground">info@svarakshiya.com</span>
+            </span>
           </a>
           <div className="flex gap-3 rounded-lg p-3 text-sm">
             <MessageCircle className="size-4 shrink-0 text-whatsapp" />
-            <span><span className="block font-semibold">WhatsApp support</span><span className="text-xs text-muted-foreground">Chat number coming soon [Placeholder]</span></span>
+            <span>
+              <span className="block font-semibold">WhatsApp support</span>
+              <span className="text-xs text-muted-foreground">
+                Chat number coming soon [Placeholder]
+              </span>
+            </span>
           </div>
         </div>
       </PopoverContent>

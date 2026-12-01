@@ -1,0 +1,6 @@
+export {
+  COURSES as COURSES_MOCK,
+  DURATIONS as DURATIONS_MOCK,
+  MENTOR as MENTOR_MOCK,
+  PROGRAMS as PROGRAMS_MOCK,
+} from '@/data/courses';

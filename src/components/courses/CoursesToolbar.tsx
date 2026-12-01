@@ -1,26 +1,38 @@
-import { Check, ChevronDown, Search, X } from "lucide-react";
+import { Check, ChevronDown, Search, X } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { DURATIONS, PROGRAMS } from "@/data/courses";
-import type { CourseFilters, SearchScope, StatusFilter } from "@/lib/course-filters";
-import { FilterModal } from "./FilterModal";
+} from '@/components/ui/dropdown-menu';
+import { useCourseFiltersMeta } from '@/hooks/useCourses';
+import type { CourseFilters, SearchScope, StatusFilter } from '@/lib/course-filters';
+import { FilterModal } from './FilterModal';
 
 const SCOPES: { value: SearchScope; label: string; placeholder: string }[] = [
-  { value: "course", label: "Course", placeholder: "Search by course title, drafting formula, or module..." },
-  { value: "module", label: "Module", placeholder: "Search modules, e.g. armhole curves or measurements..." },
-  { value: "lesson", label: "Lesson", placeholder: "Search lessons, e.g. katori cup or sleeve cap..." },
+  {
+    value: 'course',
+    label: 'Course',
+    placeholder: 'Search by course title, drafting formula, or module...',
+  },
+  {
+    value: 'module',
+    label: 'Module',
+    placeholder: 'Search modules, e.g. armhole curves or measurements...',
+  },
+  {
+    value: 'lesson',
+    label: 'Lesson',
+    placeholder: 'Search lessons, e.g. katori cup or sleeve cap...',
+  },
 ];
 
 const STATUSES: { value: StatusFilter; label: string }[] = [
-  { value: "all", label: "All" },
-  { value: "in-progress", label: "In Progress" },
-  { value: "completed", label: "Completed" },
-  { value: "expired", label: "Expired" },
-  { value: "locked", label: "Locked / Upgrade" },
+  { value: 'all', label: 'All' },
+  { value: 'in-progress', label: 'In Progress' },
+  { value: 'completed', label: 'Completed' },
+  { value: 'expired', label: 'Expired' },
+  { value: 'locked', label: 'Locked / Upgrade' },
 ];
 
 interface Props {
@@ -29,6 +41,7 @@ interface Props {
 }
 
 export function CoursesToolbar({ filters, onChange }: Props) {
+  const { programs: PROGRAMS, durations: DURATIONS } = useCourseFiltersMeta();
   const scope = SCOPES.find((s) => s.value === filters.scope) ?? SCOPES[0]!;
   return (
     <div>
@@ -44,7 +57,12 @@ export function CoursesToolbar({ filters, onChange }: Props) {
             className="w-full min-w-0 bg-transparent text-sm outline-hidden placeholder:text-muted-foreground"
           />
           {filters.query && (
-            <button type="button" aria-label="Clear search" onClick={() => onChange({ query: "" })} className="rounded-full p-1 text-muted-foreground hover:bg-card">
+            <button
+              type="button"
+              aria-label="Clear search"
+              onClick={() => onChange({ query: '' })}
+              className="rounded-full p-1 text-muted-foreground hover:bg-card"
+            >
               <X className="size-4" />
             </button>
           )}
@@ -61,7 +79,11 @@ export function CoursesToolbar({ filters, onChange }: Props) {
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-44">
             {SCOPES.map((s) => (
-              <DropdownMenuItem key={s.value} onSelect={() => onChange({ scope: s.value })} className="justify-between">
+              <DropdownMenuItem
+                key={s.value}
+                onSelect={() => onChange({ scope: s.value })}
+                className="justify-between"
+              >
                 {s.label} {s.value === filters.scope && <Check className="size-4 text-brand" />}
               </DropdownMenuItem>
             ))}
@@ -78,7 +100,7 @@ export function CoursesToolbar({ filters, onChange }: Props) {
               type="button"
               aria-pressed={active}
               onClick={() => onChange({ status: s.value })}
-              className={`h-9 shrink-0 rounded-full border px-4 text-sm transition-colors ${active ? "border-brand bg-tint font-bold text-brand" : "border-border bg-surface-2 font-medium hover:border-brand/40"}`}
+              className={`h-9 shrink-0 rounded-full border px-4 text-sm transition-colors ${active ? 'border-brand bg-tint font-bold text-brand' : 'border-border bg-surface-2 font-medium hover:border-brand/40'}`}
             >
               {s.label}
             </button>

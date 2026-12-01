@@ -1,27 +1,31 @@
-import { CalendarDays } from "lucide-react";
-import { toast } from "sonner";
-import { useNavigate } from "@tanstack/react-router";
-import { Button } from "@/components/ui/button";
-import { MENTOR, type Course } from "@/data/courses";
-import { useUI } from "@/components/layout/ui-context";
-import { CourseThumb } from "./CourseThumb";
+import { CalendarDays } from 'lucide-react';
+import { toast } from 'sonner';
+import { useNavigate } from '@tanstack/react-router';
+import { Button } from '@/components/ui/button';
+import type { Course } from '@/data/courses';
+import { useMentor } from '@/hooks/useCourses';
+import { useUI } from '@/components/layout/ui-context';
+import { CourseThumb } from './CourseThumb';
 
 export function CourseCard({ course }: { course: Course }) {
   const { openDialog } = useUI();
+  const { name: MENTOR } = useMentor();
   const navigate = useNavigate();
-  const locked = course.status === "locked";
-  const showProgress = course.status === "in-progress" || course.status === "completed";
+  const locked = course.status === 'locked';
+  const showProgress = course.status === 'in-progress' || course.status === 'completed';
 
   const onAction = () => {
     switch (course.action) {
-      case "masterclass":
-        return navigate({ to: "/workshops" });
-      case "bonus":
-        return openDialog("bonus");
-      case "unlock":
-        return openDialog("upgrade", `${course.title} — ${course.price ?? ""}`);
+      case 'masterclass':
+        return navigate({ to: '/workshops' });
+      case 'bonus':
+        return openDialog('bonus');
+      case 'unlock':
+        return openDialog('upgrade', `${course.title} — ${course.price ?? ''}`);
       default:
-        toast(`${course.cta}: ${course.title}`, { description: "Lesson player coming soon [Demo]" });
+        toast(`${course.cta}: ${course.title}`, {
+          description: 'Lesson player coming soon [Demo]',
+        });
     }
   };
 
@@ -64,14 +68,21 @@ export function CourseCard({ course }: { course: Course }) {
               aria-valuemax={100}
               aria-label={`${course.title} progress`}
             >
-              <div className="h-full rounded-full bg-success" style={{ width: `${course.progress}%` }} />
+              <div
+                className="h-full rounded-full bg-success"
+                style={{ width: `${course.progress}%` }}
+              />
             </div>
             <span className="text-xs font-bold tabular-nums text-success">{course.progress}%</span>
           </div>
         )}
 
         <div className="mt-auto pt-5">
-          <Button variant={locked ? "brass" : "default"} className="h-10 w-full rounded-lg" onClick={onAction}>
+          <Button
+            variant={locked ? 'brass' : 'default'}
+            className="h-10 w-full rounded-lg"
+            onClick={onAction}
+          >
             {course.cta}
           </Button>
         </div>
@@ -80,13 +91,15 @@ export function CourseCard({ course }: { course: Course }) {
         <div className="flex items-center gap-2 border-t border-border px-4 py-2.5 text-xs">
           {course.update.tag && (
             <span
-              className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${course.update.tag === "NEW" ? "bg-brass text-brass-foreground" : "bg-tint text-brand"}`}
+              className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${course.update.tag === 'NEW' ? 'bg-brass text-brass-foreground' : 'bg-tint text-brand'}`}
             >
               {course.update.tag}
             </span>
           )}
           <span className="min-w-0 truncate text-muted-foreground">
-            {course.update.tag === "NEW" ? course.update.text.replace(/^NEW\s*/, "") : course.update.text}
+            {course.update.tag === 'NEW'
+              ? course.update.text.replace(/^NEW\s*/, '')
+              : course.update.text}
           </span>
         </div>
       )}
