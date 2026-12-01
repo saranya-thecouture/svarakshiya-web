@@ -37,3 +37,4 @@
 - `.agents/skills/code-quality-check/SKILL.md` — Run formatting, linting, and TypeScript checks before finishing any task.
 
 - Auth: hooks in src/hooks/useAuth.ts call svarakshiya-core `/api/v1/auth/*` with types derived from src/types/api.d.ts; never use Cloud/Supabase auth (backend lives in svarakshiya-core).
+- tsconfig excludes src/integrations/supabase: the auto-generated Cloud client imports @supabase/supabase-js, which this project must not install; nothing in the app imports it.
