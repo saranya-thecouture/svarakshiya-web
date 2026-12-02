@@ -3,7 +3,7 @@ import { Loader2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 import { z } from 'zod';
-import { AuthCard, AuthDivider, AuthShell, FieldError } from '@/components/auth/AuthCard';
+import { AuthDivider, AuthPanel, FieldError } from '@/components/auth/AuthCard';
 import { AuthField } from '@/components/auth/fields';
 import { GoogleButton } from '@/components/auth/GoogleButton';
 import { Button } from '@/components/ui/button';
@@ -110,59 +110,53 @@ function SignupPage() {
   };
 
   return (
-    <AuthShell>
-      <AuthCard
-        title="Welcome! First things first…"
-        subtitle="Create your account. You can always change these details later."
-        footer={
-          <>
-            Already have an account?{' '}
-            <Link to="/login" className="font-semibold text-brand hover:underline">
-              Log in
-            </Link>
-          </>
-        }
-      >
-        <GoogleButton onClick={onGoogle} loading={google.isPending} />
-        <AuthDivider />
-        <form onSubmit={onSubmit} noValidate className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <AuthField
-              id="firstName"
-              label="First Name"
-              autoComplete="given-name"
-              value={form.firstName}
-              error={errors.firstName}
-              onChange={set('firstName')}
-            />
-            <AuthField
-              id="lastName"
-              label="Last Name"
-              optional
-              autoComplete="family-name"
-              value={form.lastName}
-              error={errors.lastName}
-              onChange={set('lastName')}
-            />
-          </div>
+    <AuthPanel
+      direction="right"
+      title="Welcome! First things first…"
+      subtitle="Create your account. You can always change these details later."
+      footer={
+        <>
+          Already have an account?{' '}
+          <Link to="/login" className="font-semibold text-brand hover:underline">
+            Log in
+          </Link>
+        </>
+      }
+    >
+      <GoogleButton onClick={onGoogle} loading={google.isPending} />
+      <AuthDivider compact />
+      <form onSubmit={onSubmit} noValidate className="space-y-3">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <AuthField
+            id="firstName"
+            label="First Name"
+            autoComplete="given-name"
+            className="h-10"
+            value={form.firstName}
+            error={errors.firstName}
+            onChange={set('firstName')}
+          />
+          <AuthField
+            id="lastName"
+            label="Last Name"
+            optional
+            autoComplete="family-name"
+            className="h-10"
+            value={form.lastName}
+            error={errors.lastName}
+            onChange={set('lastName')}
+          />
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
           <AuthField
             id="username"
             label="Username"
             autoComplete="username"
             placeholder="e.g. priya_stitches"
+            className="h-10"
             value={form.username}
             error={errors.username}
             onChange={set('username')}
-          />
-          <AuthField
-            id="email"
-            label="Email"
-            type="email"
-            autoComplete="email"
-            placeholder="you@example.com"
-            value={form.email}
-            error={errors.email}
-            onChange={set('email')}
           />
           <AuthField
             id="phone"
@@ -171,9 +165,23 @@ function SignupPage() {
             type="tel"
             autoComplete="tel"
             placeholder="+91 98765 43210"
+            className="h-10"
             value={form.phone}
             error={errors.phone}
             onChange={set('phone')}
+          />
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <AuthField
+            id="email"
+            label="Email"
+            type="email"
+            autoComplete="email"
+            placeholder="you@example.com"
+            className="h-10"
+            value={form.email}
+            error={errors.email}
+            onChange={set('email')}
           />
           <AuthField
             id="password"
@@ -181,33 +189,34 @@ function SignupPage() {
             type="password"
             autoComplete="new-password"
             placeholder="At least 8 characters"
+            className="h-10"
             value={form.password}
             error={errors.password}
             onChange={set('password')}
           />
-          <div>
-            <div className="flex items-start gap-2.5">
-              <Checkbox
-                id="terms"
-                checked={form.terms}
-                onCheckedChange={(v) => setForm({ ...form, terms: v === true })}
-                aria-invalid={!!errors.terms}
-                className="mt-0.5"
-              />
-              <label htmlFor="terms" className="text-sm leading-snug text-muted-foreground">
-                I have read and agree to the{' '}
-                <span className="font-medium text-brand">Terms of Service</span> and{' '}
-                <span className="font-medium text-brand">Privacy Policy</span>.
-              </label>
-            </div>
-            <FieldError message={errors.terms} />
+        </div>
+        <div>
+          <div className="flex items-start gap-2.5 pt-0.5">
+            <Checkbox
+              id="terms"
+              checked={form.terms}
+              onCheckedChange={(v) => setForm({ ...form, terms: v === true })}
+              aria-invalid={!!errors.terms}
+              className="mt-0.5"
+            />
+            <label htmlFor="terms" className="text-xs leading-snug text-muted-foreground">
+              I have read and agree to the{' '}
+              <span className="font-medium text-brand">Terms of Service</span> and{' '}
+              <span className="font-medium text-brand">Privacy Policy</span>.
+            </label>
           </div>
-          <Button type="submit" className="h-11 w-full rounded-lg" disabled={register.isPending}>
-            {register.isPending && <Loader2 className="animate-spin" />}
-            Create account
-          </Button>
-        </form>
-      </AuthCard>
-    </AuthShell>
+          <FieldError message={errors.terms} />
+        </div>
+        <Button type="submit" className="h-10 w-full rounded-lg" disabled={register.isPending}>
+          {register.isPending && <Loader2 className="animate-spin" />}
+          Create account
+        </Button>
+      </form>
+    </AuthPanel>
   );
 }

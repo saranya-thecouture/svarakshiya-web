@@ -7,6 +7,7 @@ import {
   useRouterState,
   type ErrorComponentProps,
 } from '@tanstack/react-router';
+import { AuthSplitFrame } from '@/components/auth/AuthCard';
 import { CourseDialogs } from '@/components/courses/CourseDialogs';
 import { SiteHeader } from '@/components/layout/SiteHeader';
 import { SupportButton } from '@/components/layout/SupportButton';
@@ -87,7 +88,13 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <UIProvider>
         {!isAuthRoute && <SiteHeader />}
-        <Outlet />
+        {isAuthRoute ? (
+          <AuthSplitFrame>
+            <Outlet />
+          </AuthSplitFrame>
+        ) : (
+          <Outlet />
+        )}
         {!isAuthRoute && <CourseDialogs />}
         <SupportButton />
         <Toaster position="bottom-left" />

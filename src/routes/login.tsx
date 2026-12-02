@@ -3,7 +3,7 @@ import { Loader2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 import { z } from 'zod';
-import { AuthCard, AuthDivider, AuthShell } from '@/components/auth/AuthCard';
+import { AuthDivider, AuthPanel } from '@/components/auth/AuthCard';
 import { AuthField } from '@/components/auth/fields';
 import { GoogleButton } from '@/components/auth/GoogleButton';
 import { Button } from '@/components/ui/button';
@@ -62,47 +62,46 @@ function LoginPage() {
   };
 
   return (
-    <AuthShell>
-      <AuthCard
-        title="Welcome back"
-        subtitle="Log in to continue your pattern-making journey."
-        footer={
-          <>
-            New to Svarakshiya?{' '}
-            <Link to="/signup" className="font-semibold text-brand hover:underline">
-              Create an account
-            </Link>
-          </>
-        }
-      >
-        <GoogleButton onClick={onGoogle} loading={google.isPending} />
-        <AuthDivider />
-        <form onSubmit={onSubmit} noValidate className="space-y-4">
-          <AuthField
-            id="identifier"
-            label="Email or Username"
-            autoComplete="username"
-            placeholder="you@example.com"
-            value={form.identifier}
-            error={errors.identifier}
-            onChange={(e) => setForm({ ...form, identifier: e.target.value })}
-          />
-          <AuthField
-            id="password"
-            label="Password"
-            type="password"
-            autoComplete="current-password"
-            placeholder="Your password"
-            value={form.password}
-            error={errors.password}
-            onChange={(e) => setForm({ ...form, password: e.target.value })}
-          />
-          <Button type="submit" className="h-11 w-full rounded-lg" disabled={login.isPending}>
-            {login.isPending && <Loader2 className="animate-spin" />}
-            Log in
-          </Button>
-        </form>
-      </AuthCard>
-    </AuthShell>
+    <AuthPanel
+      direction="left"
+      title="Welcome back"
+      subtitle="Log in to continue your pattern-making journey."
+      footer={
+        <>
+          New to Svarakshiya?{' '}
+          <Link to="/signup" className="font-semibold text-brand hover:underline">
+            Create an account
+          </Link>
+        </>
+      }
+    >
+      <GoogleButton onClick={onGoogle} loading={google.isPending} />
+      <AuthDivider />
+      <form onSubmit={onSubmit} noValidate className="space-y-4">
+        <AuthField
+          id="identifier"
+          label="Email or Username"
+          autoComplete="username"
+          placeholder="you@example.com"
+          value={form.identifier}
+          error={errors.identifier}
+          onChange={(e) => setForm({ ...form, identifier: e.target.value })}
+        />
+        <AuthField
+          id="password"
+          label="Password"
+          type="password"
+          autoComplete="current-password"
+          placeholder="Your password"
+          value={form.password}
+          error={errors.password}
+          onChange={(e) => setForm({ ...form, password: e.target.value })}
+        />
+        <Button type="submit" className="h-11 w-full rounded-lg" disabled={login.isPending}>
+          {login.isPending && <Loader2 className="animate-spin" />}
+          Log in
+        </Button>
+      </form>
+    </AuthPanel>
   );
 }
