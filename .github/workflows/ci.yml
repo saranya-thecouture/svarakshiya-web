@@ -3,8 +3,9 @@ name: CI (Checks & Preview Deploy)
 on:
   pull_request:
     branches: [main, staging]
+    types: [opened, synchronize, reopened, labeled]
   push:
-    branches: [lovable]
+    branches: [main, lovable]
 
 jobs:
   ci:
@@ -40,8 +41,9 @@ jobs:
     runs-on: ubuntu-latest
     environment: Preview
     if: >-
-      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) ||
-      (github.event_name == 'push' && github.ref == 'refs/heads/lovable')
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      contains(github.event.pull_request.labels.*.name, 'Deploy Preview')
 
     env:
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
