@@ -101,5 +101,5 @@ jobs:
             --meta githubPrId="${{ github.event.pull_request.number }}" \
             --token=${{ secrets.VERCEL_TOKEN }})
           echo "Deployment URL: $URL"
-          vercel alias set "$URL" svarakshiya-web-preview.vercel.app --token=${{ secrets.VERCEL_TOKEN }}
-          echo "Preview Alias: https://svarakshiya-web-preview.vercel.app" >> "$GITHUB_STEP_SUMMARY"
+          vercel alias set "$URL" svarakshiya-web-preview-saranya-thecouture.vercel.app --scope="${{ secrets.VERCEL_ORG_ID }}" --token=${{ secrets.VERCEL_TOKEN }}
+          echo "Preview Alias: https://svarakshiya-web-preview-saranya-thecouture.vercel.app" >> "$GITHUB_STEP_SUMMARY"
