@@ -42,8 +42,9 @@ jobs:
     environment: Preview
     if: >-
       github.event_name == 'pull_request' &&
-      github.event.pull_request.head.repo.full_name == github.repository &&
-      contains(github.event.pull_request.labels.*.name, 'Deploy Preview')
+      github.event.action == 'labeled' &&
+      github.event.label.name == 'Deploy Preview' &&
+      github.event.pull_request.head.repo.full_name == github.repository
 
     env:
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
