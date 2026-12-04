@@ -35,3 +35,5 @@
 ## 3. Available Skills
 
 - `.agents/skills/code-quality-check/SKILL.md` — Run formatting, linting, and TypeScript checks before finishing any task.
+- Auth: hooks in `src/hooks/useAuth.ts` call `svarakshiya-core` `/api/v1/auth/*` with types derived from `src/types/api.d.ts`; NEVER use Lovable Cloud/Supabase auth or create `src/integrations/supabase/`, `supabase/`, or install `@supabase/supabase-js` (backend lives in `svarakshiya-core`).
+- Lovable Preview Mode: run `bun run lovable` (`vite --mode lovable`, using `.env.lovable` with `ENV=lovable`) for standalone mock mode without a local backend.
