@@ -3,14 +3,16 @@ name: CI (Checks & Preview Deploy)
 on:
   pull_request:
     branches: [main, staging]
-    types: [opened, synchronize, reopened, labeled]
-  push:
-    branches: [main, lovable]
+    types: [labeled]
+  workflow_dispatch:
 
 jobs:
   ci:
     name: ci
     runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'pull_request' && github.event.action == 'labeled' && github.event.label.name == 'Deploy Preview')
 
     steps:
       - name: Checkout
@@ -41,10 +43,11 @@ jobs:
     runs-on: ubuntu-latest
     environment: Preview
     if: >-
-      github.event_name == 'pull_request' &&
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'pull_request' &&
       github.event.action == 'labeled' &&
       github.event.label.name == 'Deploy Preview' &&
-      github.event.pull_request.head.repo.full_name == github.repository
+      github.event.pull_request.head.repo.full_name == github.repository)
 
     env:
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
