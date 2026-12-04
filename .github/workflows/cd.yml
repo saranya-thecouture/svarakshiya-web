@@ -49,7 +49,7 @@ jobs:
     name: Deploy Production (Vercel)
     needs: check
     runs-on: ubuntu-latest
-    environment: Preview
+    environment: Production
     if: github.ref == 'refs/heads/main'
 
     env:
