@@ -104,5 +104,11 @@ jobs:
             --meta githubPrId="${{ github.event.pull_request.number }}" \
             --token=${{ secrets.VERCEL_TOKEN }})
           echo "Deployment URL: $URL"
-          vercel alias set "$URL" svarakshiya-web-preview-saranya-thecouture.vercel.app --scope="${{ secrets.VERCEL_ORG_ID }}" --token=${{ secrets.VERCEL_TOKEN }}
-          echo "Preview Alias: https://svarakshiya-web-preview-saranya-thecouture.vercel.app" >> "$GITHUB_STEP_SUMMARY"
+          HOST="${URL#https://}"
+          DEPLOY_ID=$(curl -fsS -H "Authorization: Bearer ${{ secrets.VERCEL_TOKEN }}" \
+            "https://api.vercel.com/v13/deployments/${HOST}?teamId=${VERCEL_ORG_ID}" | jq -r '.id')
+          curl -fsS -X POST -H "Authorization: Bearer ${{ secrets.VERCEL_TOKEN }}" \
+            -H "Content-Type: application/json" \
+            -d '{"alias":"svarakshiya-web-preview.vercel.app"}' \
+            "https://api.vercel.com/v2/deployments/${DEPLOY_ID}/aliases?teamId=${VERCEL_ORG_ID}" >/dev/null
+          echo "Preview Alias: https://svarakshiya-web-preview.vercel.app" >> "$GITHUB_STEP_SUMMARY"
