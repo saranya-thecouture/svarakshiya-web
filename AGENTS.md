@@ -29,10 +29,11 @@
 4. **Theme Color Variables Only:** NEVER hardcode raw colors (`#hex`, `rgb()`, `oklch()`, or raw Tailwind palette classes like `bg-rose-500`) in components or CSS rules. Always define semantic CSS variables for **all themes** (`:root` light and `.dark` dark) in `src/styles.css` and use those variables/tokens everywhere.
 5. **No Secret Leaks:** Never commit `.env` files. Only public `VITE_*` / `ENV` vars belong in `.env.example`.
 6. **Pre-Commit & Pre-Push:** Never bypass Husky hooks (`--no-verify`). Fix all lint/type errors before committing or pushing.
+7. **Auth & No Lovable Cloud/Supabase:** Auth hooks in `src/hooks/useAuth.ts` call `svarakshiya-core` `/api/v1/auth/*` with types derived from `src/types/api.d.ts`; NEVER use Lovable Cloud/Supabase auth, create `src/integrations/supabase/` or `supabase/`, or install `@supabase/supabase-js`.
+8. **Lovable Preview Mode:** Run `bun run lovable` (`vite --mode lovable`, using `.env.lovable` with `ENV=lovable`) for standalone mock mode without a local backend.
 
 ---
 
 ## 3. Available Skills
 
 - `.agents/skills/code-quality-check/SKILL.md` — Run formatting, linting, and TypeScript checks before finishing any task.
-- Auth: hooks in `src/hooks/useAuth.ts` call `svarakshiya-core` `/api/v1/auth/*` with types derived from `src/types/api.d.ts`; NEVER use Lovable Cloud/Supabase auth or create `src/integrations/supabase/`, `supabase/`, or install `@supabase/supabase-js` (backend lives in `svarakshiya-core`).
