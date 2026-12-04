@@ -4,8 +4,10 @@ import {
   Outlet,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   type ErrorComponentProps,
 } from '@tanstack/react-router';
+import { AuthSplitFrame } from '@/components/auth/AuthCard';
 import { CourseDialogs } from '@/components/courses/CourseDialogs';
 import { SiteHeader } from '@/components/layout/SiteHeader';
 import { SupportButton } from '@/components/layout/SupportButton';
@@ -75,15 +77,25 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   errorComponent: ErrorComponent,
 });
 
+const AUTH_ROUTES = new Set(['/login', '/signup']);
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const isAuthRoute = AUTH_ROUTES.has(pathname);
 
   return (
     <QueryClientProvider client={queryClient}>
       <UIProvider>
-        <SiteHeader />
-        <Outlet />
-        <CourseDialogs />
+        {!isAuthRoute && <SiteHeader />}
+        {isAuthRoute ? (
+          <AuthSplitFrame>
+            <Outlet />
+          </AuthSplitFrame>
+        ) : (
+          <Outlet />
+        )}
+        {!isAuthRoute && <CourseDialogs />}
         <SupportButton />
         <Toaster position="bottom-left" />
       </UIProvider>

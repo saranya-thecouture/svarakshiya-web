@@ -9,8 +9,10 @@
   },
   "scripts": {
     "dev": "vite",
+    "lovable": "vite --mode lovable",
     "build": "vite build",
     "preview": "vite preview",
+    "preview:lovable": "vite preview --mode lovable",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "format": "prettier --write .",
