@@ -1,5 +1,4 @@
 import { CalendarDays } from 'lucide-react';
-import { toast } from 'sonner';
 import { useNavigate } from '@tanstack/react-router';
 import { Button } from '@/components/ui/button';
 import type { Course } from '@/data/courses';
@@ -15,18 +14,15 @@ export function CourseCard({ course }: { course: Course }) {
   const showProgress = course.status === 'in-progress' || course.status === 'completed';
 
   const onAction = () => {
-    switch (course.action) {
-      case 'masterclass':
-        return navigate({ to: '/workshops' });
-      case 'bonus':
-        return openDialog('bonus');
-      case 'unlock':
-        return openDialog('upgrade', `${course.title} — ${course.price ?? ''}`);
-      default:
-        toast(`${course.cta}: ${course.title}`, {
-          description: 'Lesson player coming soon [Demo]',
-        });
+    if (course.action === 'bonus') {
+      openDialog('bonus');
+      return;
     }
+    if (course.action === 'unlock') {
+      openDialog('upgrade', `${course.title} — ${course.price ?? ''}`);
+      return;
+    }
+    void navigate({ to: '/courses/$courseId', params: { courseId: course.id } });
   };
 
   return (

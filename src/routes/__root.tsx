@@ -88,6 +88,11 @@ const PAGE_PERMISSIONS: Record<string, string> = {
   '/workshops': 'courses:read',
 };
 
+function getRequiredPermission(pathname: string): string | undefined {
+  if (pathname.startsWith('/courses/')) return 'courses:read';
+  return PAGE_PERMISSIONS[pathname];
+}
+
 function ProtectedLayout({ pathname }: { pathname: string }) {
   const session = useAuthSession();
 
@@ -95,19 +100,21 @@ function ProtectedLayout({ pathname }: { pathname: string }) {
     return <Navigate to="/login" replace />;
   }
 
-  const requiredPermission = PAGE_PERMISSIONS[pathname];
+  const requiredPermission = getRequiredPermission(pathname);
   const isAuthorized =
     isLovableMode ||
     !requiredPermission ||
     Boolean(session?.user.permissions?.includes(requiredPermission));
 
+  const isPlayerRoute = /^\/courses\/[^/]+\/learn\/?$/.test(pathname);
+
   return (
-    <>
-      <SiteHeader />
+    <div className="flex min-h-screen flex-col">
+      {!isPlayerRoute && <SiteHeader />}
       {isAuthorized ? <Outlet /> : <NotFoundComponent />}
-      <CourseDialogs />
+      {!isPlayerRoute && <CourseDialogs />}
       <SupportButton />
-    </>
+    </div>
   );
 }
 
