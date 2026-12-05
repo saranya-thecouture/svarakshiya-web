@@ -1,11 +1,13 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { PanelLeft } from 'lucide-react';
 import { useCallback, useState } from 'react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import type { Channel } from '@/data/community';
-import { useChannelGroups } from '@/hooks/useCommunity';
+import { useChannelGroups, useCommunityLive } from '@/hooks/useCommunity';
 import { CommunitySidebar, type CommunityView } from '@/components/community/CommunitySidebar';
 import { Feed } from '@/components/community/Feed';
+import { PostComposer } from '@/components/community/PostComposer';
 import { Inbox } from '@/components/messages/Inbox';
 
 export const Route = createFileRoute('/community')({
@@ -40,7 +42,20 @@ function CommunityPage() {
   const [messagesUnread, setMessagesUnread] = useState(2);
   const [collapsed, setCollapsed] = useState(false);
   const [drawer, setDrawer] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
   const onUnreadChange = useCallback((n: number) => setMessagesUnread(n), []);
+
+  useCommunityLive((incomingChannelIds) => {
+    setUnread((prev) => {
+      const next = { ...prev };
+      for (const chId of incomingChannelIds) {
+        if (chId !== channel?.id) {
+          next[chId] = (next[chId] ?? 0) + 1;
+        }
+      }
+      return next;
+    });
+  });
 
   const sidebarProps = {
     view,
@@ -61,6 +76,10 @@ function CommunityPage() {
       setChannel(c);
       setUnread((u) => ({ ...u, [c.id]: 0 }));
       setDrawer(false);
+    },
+    onOpenCreatePost: () => {
+      setDrawer(false);
+      setCreateOpen(true);
     },
   };
 
@@ -99,6 +118,19 @@ function CommunityPage() {
           <Feed channel={channel} onBack={() => setChannel(null)} />
         )}
       </main>
+
+      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+        <DialogContent className="w-[94vw] max-w-2xl rounded-xl p-5">
+          <DialogHeader>
+            <DialogTitle>Create Post</DialogTitle>
+          </DialogHeader>
+          <PostComposer
+            groups={channelGroups}
+            activeChannel={null}
+            onSuccess={() => setCreateOpen(false)}
+          />
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

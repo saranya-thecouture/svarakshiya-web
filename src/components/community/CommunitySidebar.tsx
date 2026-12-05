@@ -3,7 +3,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Compass,
-  Gift,
   Hash,
   Lock,
   MessageSquare,
@@ -11,7 +10,6 @@ import {
   Users,
 } from 'lucide-react';
 import { useState } from 'react';
-import { toast } from 'sonner';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import type { Channel } from '@/data/community';
 import { useChannelGroups } from '@/hooks/useCommunity';
@@ -29,12 +27,14 @@ interface Props {
   onSelectFeed: () => void;
   onSelectMessages: () => void;
   onSelectChannel: (c: Channel) => void;
+  onOpenCreatePost?: () => void;
 }
 
 export function CommunitySidebar(p: Props) {
   const { openDialog } = useUI();
   const { data: CHANNEL_GROUPS } = useChannelGroups();
   const [closedGroups, setClosedGroups] = useState<string[]>([]);
+  const [createMenuOpen, setCreateMenuOpen] = useState(false);
   const c = p.collapsed;
 
   const tabCls = (active: boolean) =>
@@ -53,7 +53,7 @@ export function CommunitySidebar(p: Props) {
         </button>
       )}
       <div className="p-3">
-        <Popover>
+        <Popover open={createMenuOpen} onOpenChange={setCreateMenuOpen}>
           <PopoverTrigger asChild>
             <button
               type="button"
@@ -71,7 +71,10 @@ export function CommunitySidebar(p: Props) {
               <button
                 key={t}
                 type="button"
-                onClick={() => toast(t, { description: 'Post composer coming soon [Demo]' })}
+                onClick={() => {
+                  setCreateMenuOpen(false);
+                  p.onOpenCreatePost?.();
+                }}
                 className="flex w-full gap-3 rounded-lg p-3 text-left hover:bg-surface-2"
               >
                 <Icon className="mt-0.5 size-4 shrink-0 text-brand" />
@@ -175,35 +178,6 @@ export function CommunitySidebar(p: Props) {
             </div>
           );
         })}
-      </div>
-
-      <div className="border-t border-border p-3">
-        {!c && (
-          <p className="mb-2 px-1 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
-            Quick Links
-          </p>
-        )}
-        <button
-          type="button"
-          onClick={() =>
-            toast('Refer a Tailor Friend [Demo]', { description: 'Referral links coming soon' })
-          }
-          className={`flex w-full items-center gap-3 rounded-xl bg-success p-3 text-left text-success-foreground ${c ? 'justify-center' : ''}`}
-          title="Refer a Tailor Friend [Demo]"
-        >
-          <Gift className="size-5 shrink-0" />
-          {!c && (
-            <>
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-bold">Refer a Tailor Friend [Demo]</span>
-                <span className="block truncate text-xs opacity-80">
-                  Invite a friend to the next masterclass
-                </span>
-              </span>
-              <ChevronRight className="size-4 shrink-0" />
-            </>
-          )}
-        </button>
       </div>
     </div>
   );
