@@ -1,6 +1,7 @@
 import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
 import {
   Link,
+  Navigate,
   Outlet,
   createRootRouteWithContext,
   useRouter,
@@ -13,6 +14,8 @@ import { SiteHeader } from '@/components/layout/SiteHeader';
 import { SupportButton } from '@/components/layout/SupportButton';
 import { UIProvider } from '@/components/layout/ui-context';
 import { Toaster } from '@/components/ui/sonner';
+import { isLovableMode } from '@/config/env';
+import { useAuthSession } from '@/hooks/useAuth';
 
 function NotFoundComponent() {
   return (
@@ -25,7 +28,7 @@ function NotFoundComponent() {
         </p>
         <div className="mt-6">
           <Link
-            to="/"
+            to="/courses"
             className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
             Go home
@@ -79,6 +82,56 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 const AUTH_ROUTES = new Set(['/login', '/signup']);
 
+const PAGE_PERMISSIONS: Record<string, string> = {
+  '/courses': 'courses:read',
+  '/community': 'community:read',
+  '/workshops': 'courses:read',
+};
+
+function getRequiredPermission(pathname: string): string | undefined {
+  if (pathname.startsWith('/courses/')) return 'courses:read';
+  return PAGE_PERMISSIONS[pathname];
+}
+
+function ProtectedLayout({ pathname }: { pathname: string }) {
+  const session = useAuthSession();
+
+  if (!isLovableMode && !session) {
+    return <Navigate to="/login" replace />;
+  }
+
+  const requiredPermission = getRequiredPermission(pathname);
+  const isAuthorized =
+    isLovableMode ||
+    !requiredPermission ||
+    Boolean(session?.user.permissions?.includes(requiredPermission));
+
+  const isPlayerRoute = /^\/courses\/[^/]+\/learn\/?$/.test(pathname);
+
+  return (
+    <div className="flex min-h-screen flex-col">
+      {!isPlayerRoute && <SiteHeader />}
+      {isAuthorized ? <Outlet /> : <NotFoundComponent />}
+      {!isPlayerRoute && <CourseDialogs />}
+      <SupportButton />
+    </div>
+  );
+}
+
+function GuestLayout() {
+  const session = useAuthSession();
+
+  if (!isLovableMode && session) {
+    return <Navigate to="/courses" replace />;
+  }
+
+  return (
+    <AuthSplitFrame>
+      <Outlet />
+    </AuthSplitFrame>
+  );
+}
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -87,16 +140,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <UIProvider>
-        {!isAuthRoute && <SiteHeader />}
-        {isAuthRoute ? (
-          <AuthSplitFrame>
-            <Outlet />
-          </AuthSplitFrame>
-        ) : (
-          <Outlet />
-        )}
-        {!isAuthRoute && <CourseDialogs />}
-        <SupportButton />
+        {isAuthRoute ? <GuestLayout /> : <ProtectedLayout pathname={pathname} />}
         <Toaster position="bottom-left" />
       </UIProvider>
     </QueryClientProvider>

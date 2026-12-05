@@ -1,6 +1,8 @@
-import { Link, useRouterState } from '@tanstack/react-router';
-import { Bell, BookOpen, LifeBuoy, Menu, Users, Video, ChevronDown } from 'lucide-react';
+import { Link, useNavigate, useRouterState } from '@tanstack/react-router';
+import { Bell, BookOpen, ChevronDown, Menu, Users } from 'lucide-react';
 import { useState, type ComponentType } from 'react';
+import { isLovableMode } from '@/config/env';
+import { useAuthSession, useLogout } from '@/hooks/useAuth';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import {
   DropdownMenu,
@@ -13,7 +15,6 @@ import {
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Brand } from './Brand';
 import { ThemeToggle } from './ThemeToggle';
-import { useUI } from './ui-context';
 
 const ALERTS = [
   'Zoom link for 10 Dec Kurti Masterclass will be sent to your registered email',
@@ -21,15 +22,15 @@ const ALERTS = [
   'New in Princess Cut & Katori Blouse Drafting: 4 armhole curve templates [Demo]',
 ];
 
-type NavItem = { label: string; icon: ComponentType<{ className?: string }> } & (
-  { to: '/' | '/community' | '/workshops' } | { action: 'help' }
-);
+type NavItem = {
+  label: string;
+  icon: ComponentType<{ className?: string }>;
+  to: '/courses' | '/community';
+};
 
 const NAV: NavItem[] = [
-  { label: 'Courses', icon: BookOpen, to: '/' },
+  { label: 'Courses', icon: BookOpen, to: '/courses' },
   { label: 'Community', icon: Users, to: '/community' },
-  { label: 'Live Workshops', icon: Video, to: '/workshops' },
-  { label: 'Help Desk', icon: LifeBuoy, action: 'help' },
 ];
 
 function NavTabs({
@@ -40,7 +41,6 @@ function NavTabs({
   onNavigate?: () => void;
 }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const { setSupportOpen } = useUI();
   const base = vertical
     ? 'flex w-full items-center gap-3 rounded-lg px-3 py-3 text-sm font-bold uppercase tracking-wide'
     : 'relative flex h-[68px] flex-col items-center justify-center gap-1 px-3 text-[11px] font-bold uppercase tracking-wide transition-colors';
@@ -48,36 +48,16 @@ function NavTabs({
     <nav aria-label="Main" className={vertical ? 'flex flex-col gap-1' : 'flex items-stretch'}>
       {NAV.map((item) => {
         const Icon = item.icon;
-        const active = 'to' in item && pathname === item.to;
+        const active = pathname === item.to;
         const cls = `${base} ${active ? (vertical ? 'bg-tint text-brand' : 'text-brand') : 'text-muted-foreground hover:text-foreground'}`;
-        const inner = (
-          <>
-            <Icon className={vertical ? 'size-5' : 'size-5'} />
+        return (
+          <Link key={item.label} to={item.to} className={cls} onClick={onNavigate}>
+            <Icon className="size-5" />
             <span>{item.label}</span>
             {active && !vertical && (
               <span className="absolute inset-x-2 bottom-0 h-[3px] rounded-t bg-brand" />
             )}
-          </>
-        );
-        if ('to' in item) {
-          return (
-            <Link key={item.label} to={item.to} className={cls} onClick={onNavigate}>
-              {inner}
-            </Link>
-          );
-        }
-        return (
-          <button
-            key={item.label}
-            type="button"
-            className={cls}
-            onClick={() => {
-              onNavigate?.();
-              setSupportOpen(true);
-            }}
-          >
-            {inner}
-          </button>
+          </Link>
         );
       })}
     </nav>
@@ -87,6 +67,23 @@ function NavTabs({
 export function SiteHeader() {
   const [unread, setUnread] = useState(3);
   const [drawer, setDrawer] = useState(false);
+  const navigate = useNavigate();
+  const session = useAuthSession();
+  const logout = useLogout();
+
+  const user = session?.user;
+  const displayName = user
+    ? [user.firstName, user.lastName].filter(Boolean).join(' ')
+    : isLovableMode
+      ? 'Priya R. [Demo]'
+      : 'Guest';
+  const initials = user
+    ? `${user.firstName[0] ?? ''}${user.lastName?.[0] ?? ''}`.toUpperCase() || 'U'
+    : isLovableMode
+      ? 'PR'
+      : 'G';
+  const roleLabel =
+    user?.roles[0]?.name ?? (isLovableMode ? 'Boutique Owner [Demo]' : 'Not signed in');
   return (
     <header className="sticky top-0 z-40 h-[68px] border-b border-border bg-card/95 backdrop-blur">
       <div className="mx-auto flex h-full max-w-[1440px] items-center justify-between gap-3 px-4 md:px-6">
@@ -114,7 +111,7 @@ export function SiteHeader() {
               </div>
             </SheetContent>
           </Sheet>
-          <Link to="/" aria-label="Svarakshiya Fashion Academy home">
+          <Link to="/courses" aria-label="Svarakshiya Fashion Academy home">
             <Brand />
           </Link>
         </div>
@@ -165,28 +162,41 @@ export function SiteHeader() {
                 className="flex items-center gap-2 rounded-full p-1 pr-2 hover:bg-surface-2"
               >
                 <span className="flex size-8 items-center justify-center rounded-full bg-tint text-xs font-bold text-brand">
-                  PR
+                  {initials}
                 </span>
-                <span className="hidden text-sm font-semibold lg:inline">Priya R. [Demo]</span>
+                <span className="hidden text-sm font-semibold lg:inline">{displayName}</span>
                 <ChevronDown className="hidden size-4 text-muted-foreground lg:block" />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-60">
               <DropdownMenuLabel>
-                <div className="font-bold">Priya R. [Demo]</div>
-                <div className="text-xs font-normal text-muted-foreground">
-                  Boutique Owner [Demo]
-                </div>
+                <div className="font-bold">{displayName}</div>
+                <div className="text-xs font-normal text-muted-foreground">{roleLabel}</div>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
               <ThemeLabel />
               <DropdownMenuSeparator />
-              <DropdownMenuItem asChild>
-                <Link to="/login">Log in</Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <Link to="/signup">Create account</Link>
-              </DropdownMenuItem>
+              {session ? (
+                <DropdownMenuItem
+                  onClick={() =>
+                    logout.mutate(
+                      { refreshToken: session.refreshToken },
+                      { onSettled: () => void navigate({ to: '/login', replace: true }) },
+                    )
+                  }
+                >
+                  Log out
+                </DropdownMenuItem>
+              ) : (
+                <>
+                  <DropdownMenuItem asChild>
+                    <Link to="/login">Log in</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link to="/signup">Create account</Link>
+                  </DropdownMenuItem>
+                </>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
