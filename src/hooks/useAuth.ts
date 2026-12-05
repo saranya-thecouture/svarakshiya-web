@@ -1,5 +1,6 @@
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { env, isLovableMode } from '@/config/env';
+import { setAuthSession, useAuthSession } from '@/lib/auth-session';
 import { authResponseMock } from '@/mocks/auth.mock';
 import type { paths } from '@/types/api';
 
@@ -38,7 +39,10 @@ async function post<T>(path: string, body: unknown): Promise<T> {
   return data as T;
 }
 
+export { useAuthSession };
+
 export function useLogin() {
+  const qc = useQueryClient();
   return useMutation({
     mutationFn: async (body: LoginRequest): Promise<AuthResponse> => {
       if (isLovableMode) {
@@ -51,10 +55,19 @@ export function useLogin() {
       }
       return post<AuthResponse>('/api/v1/auth/login', body);
     },
+    onSuccess: (res) => {
+      setAuthSession({
+        accessToken: res.accessToken,
+        refreshToken: res.refreshToken,
+        user: res.user,
+      });
+      void qc.invalidateQueries();
+    },
   });
 }
 
 export function useRegister() {
+  const qc = useQueryClient();
   return useMutation({
     mutationFn: async (body: RegisterRequest): Promise<AuthResponse> => {
       if (isLovableMode) {
@@ -68,10 +81,19 @@ export function useRegister() {
       }
       return post<AuthResponse>('/api/v1/auth/register', body);
     },
+    onSuccess: (res) => {
+      setAuthSession({
+        accessToken: res.accessToken,
+        refreshToken: res.refreshToken,
+        user: res.user,
+      });
+      void qc.invalidateQueries();
+    },
   });
 }
 
 export function useGoogleLogin() {
+  const qc = useQueryClient();
   return useMutation({
     mutationFn: async (body: GoogleLoginRequest): Promise<AuthResponse> => {
       if (isLovableMode) {
@@ -80,10 +102,19 @@ export function useGoogleLogin() {
       }
       return post<AuthResponse>('/api/v1/auth/google', body);
     },
+    onSuccess: (res) => {
+      setAuthSession({
+        accessToken: res.accessToken,
+        refreshToken: res.refreshToken,
+        user: res.user,
+      });
+      void qc.invalidateQueries();
+    },
   });
 }
 
 export function useLogout() {
+  const qc = useQueryClient();
   return useMutation({
     mutationFn: async (body: LogoutRequest): Promise<LogoutResponse> => {
       if (isLovableMode) {
@@ -91,6 +122,10 @@ export function useLogout() {
         return { success: true };
       }
       return post<LogoutResponse>('/api/v1/auth/logout', body);
+    },
+    onSettled: () => {
+      setAuthSession(null);
+      void qc.invalidateQueries();
     },
   });
 }
