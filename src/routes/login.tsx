@@ -1,4 +1,4 @@
-import { Link, createFileRoute, useNavigate } from '@tanstack/react-router';
+import { Link, createFileRoute, redirect, useNavigate } from '@tanstack/react-router';
 import { Loader2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
@@ -9,8 +9,14 @@ import { GoogleButton } from '@/components/auth/GoogleButton';
 import { Button } from '@/components/ui/button';
 import { isLovableMode } from '@/config/env';
 import { useGoogleLogin, useLogin } from '@/hooks/useAuth';
+import { getAuthSession } from '@/lib/auth-session';
 
 export const Route = createFileRoute('/login')({
+  beforeLoad: () => {
+    if (!isLovableMode && getAuthSession()) {
+      throw redirect({ to: '/courses' });
+    }
+  },
   head: () => ({ meta: [{ title: 'Log in | Svarakshiya Fashion Academy' }] }),
   component: LoginPage,
 });
@@ -39,7 +45,7 @@ function LoginPage() {
     login.mutate(parsed.data, {
       onSuccess: (res) => {
         toast.success(`Welcome back, ${res.user.firstName}!`);
-        void navigate({ to: '/' });
+        void navigate({ to: '/courses' });
       },
       onError: (err) => toast.error(err.message),
     });
@@ -55,7 +61,7 @@ function LoginPage() {
       {
         onSuccess: () => {
           toast.success('Signed in with Google');
-          void navigate({ to: '/' });
+          void navigate({ to: '/courses' });
         },
       },
     );

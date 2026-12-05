@@ -1,0 +1,201 @@
+import { Link, createFileRoute, useNavigate } from '@tanstack/react-router';
+import {
+  ArrowLeft,
+  CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  Circle,
+  FileText,
+  PlayCircle,
+} from 'lucide-react';
+import { useState } from 'react';
+import { CourseThumb } from '@/components/courses/CourseThumb';
+import { SiteFooter } from '@/components/layout/SiteFooter';
+import { Button } from '@/components/ui/button';
+import { useCourseDetail } from '@/hooks/useCourses';
+
+export const Route = createFileRoute('/courses/$courseId')({
+  head: () => ({ meta: [{ title: 'Course Overview — Svarakshiya Fashion Academy' }] }),
+  component: CourseDetailPage,
+});
+
+function formatDuration(totalSeconds: number): string {
+  if (totalSeconds <= 0) return '0min';
+  const hrs = Math.floor(totalSeconds / 3600);
+  const mins = Math.floor((totalSeconds % 3600) / 60);
+  const secs = totalSeconds % 60;
+  const parts: string[] = [];
+  if (hrs > 0) parts.push(`${hrs}hr`);
+  if (mins > 0) parts.push(`${mins}min`);
+  if (secs > 0 && hrs === 0) parts.push(`${secs}s`);
+  return parts.join(' ') || '0min';
+}
+
+function CourseDetailPage() {
+  const { courseId } = Route.useParams();
+  const navigate = useNavigate();
+  const { data: course, isLoading } = useCourseDetail(courseId);
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+
+  if (isLoading || !course) {
+    return (
+      <main className="mx-auto max-w-[1140px] px-5 py-10">
+        <div className="h-56 animate-pulse rounded-2xl border border-border bg-card" />
+      </main>
+    );
+  }
+
+  const firstIncompleteLesson =
+    course.modules.flatMap((m) => m.lessons).find((l) => !l.isCompleted) ??
+    course.modules[0]?.lessons[0];
+
+  const openLesson = (lessonId?: string) => {
+    void navigate({
+      to: '/courses/$courseId/learn',
+      params: { courseId: course.id },
+      search: lessonId ? { lesson: lessonId } : {},
+    });
+  };
+
+  return (
+    <>
+      <main className="mx-auto w-full max-w-[1140px] flex-1 space-y-6 px-5 pb-12 pt-7">
+        {/* Hero Summary Card */}
+        <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+          <div className="grid items-center gap-6 md:grid-cols-[320px_1fr]">
+            <div className="overflow-hidden rounded-xl border border-border">
+              <CourseThumb art={course.art} />
+            </div>
+            <div className="min-w-0">
+              <Link
+                to="/courses"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand hover:underline"
+              >
+                <ArrowLeft className="size-3.5" />
+                Back to courses
+              </Link>
+              <h1 className="mt-2 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+                {course.title}
+              </h1>
+              {course.mentor && (
+                <p className="mt-1 text-sm text-muted-foreground">By {course.mentor}</p>
+              )}
+              <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex-1">
+                  <div className="mb-1.5 flex items-center justify-between text-sm">
+                    <span className="font-medium text-foreground">
+                      Overall progress {course.progressPercent}%
+                    </span>
+                    <span className="text-xs text-muted-foreground tabular-nums">
+                      {course.completedLessons} of {course.totalLessons} complete
+                    </span>
+                  </div>
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-surface-2">
+                    <div
+                      className="h-full rounded-full bg-brand transition-all duration-300"
+                      style={{ width: `${course.progressPercent}%` }}
+                    />
+                  </div>
+                </div>
+                <Button
+                  type="button"
+                  onClick={() => openLesson(firstIncompleteLesson?.id)}
+                  className="shrink-0 rounded-lg px-6"
+                >
+                  {course.progressPercent > 0 ? 'Continue' : 'Start learning'}
+                </Button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Contents / Modules & Lessons */}
+        <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+          <h2 className="text-lg font-bold text-foreground">Contents</h2>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {course.modules.length} {course.modules.length === 1 ? 'section' : 'sections'} •{' '}
+            {course.totalLessons} {course.totalLessons === 1 ? 'lecture' : 'lectures'} •{' '}
+            {formatDuration(course.totalDurationSeconds)}
+          </p>
+
+          <div className="mt-5 space-y-3">
+            {course.modules.map((mod) => {
+              const isCollapsed = collapsed[mod.id] ?? false;
+              const modDuration = mod.lessons.reduce((acc, l) => acc + l.durationSeconds, 0);
+
+              return (
+                <div
+                  key={mod.id}
+                  className="overflow-hidden rounded-xl border border-border bg-background/50"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setCollapsed((prev) => ({ ...prev, [mod.id]: !isCollapsed }))}
+                    className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors hover:bg-surface-2/60"
+                  >
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      {isCollapsed ? (
+                        <ChevronRight className="size-4 shrink-0 text-brand" />
+                      ) : (
+                        <ChevronDown className="size-4 shrink-0 text-brand" />
+                      )}
+                      <span className="truncate font-semibold text-foreground">{mod.title}</span>
+                    </div>
+                    <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                      {mod.lessons.length} {mod.lessons.length === 1 ? 'lecture' : 'lectures'} •{' '}
+                      {formatDuration(modDuration)}
+                    </span>
+                  </button>
+
+                  {!isCollapsed && (
+                    <ul className="divide-y divide-border/70 border-t border-border/70">
+                      {mod.lessons.map((lesson) => (
+                        <li key={lesson.id}>
+                          <button
+                            type="button"
+                            onClick={() => openLesson(lesson.id)}
+                            className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-sm transition-colors hover:bg-surface-2/40"
+                          >
+                            <div className="flex min-w-0 items-center gap-3">
+                              {lesson.isCompleted ? (
+                                <CheckCircle2 className="size-4 shrink-0 text-success" />
+                              ) : (
+                                <Circle className="size-4 shrink-0 text-muted-foreground" />
+                              )}
+                              <PlayCircle className="size-4 shrink-0 text-muted-foreground" />
+                              <span className="truncate font-medium text-foreground">
+                                {lesson.title}
+                              </span>
+                            </div>
+                            <div className="flex shrink-0 items-center gap-3 text-xs text-muted-foreground tabular-nums">
+                              {lesson.resources.length > 0 && (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-medium text-foreground">
+                                  <FileText className="size-3" />
+                                  Resources ({lesson.resources.length})
+                                </span>
+                              )}
+                              <span>{formatDuration(lesson.durationSeconds)}</span>
+                            </div>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Description Card */}
+        <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+          <h2 className="text-lg font-bold text-foreground">Description</h2>
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+            {course.description ?? 'No description provided for this course yet.'}
+          </p>
+        </section>
+      </main>
+      <SiteFooter />
+    </>
+  );
+}
