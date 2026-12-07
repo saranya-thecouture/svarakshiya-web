@@ -21,11 +21,14 @@ import { Emblem } from '@/components/layout/Brand';
 import { Button } from '@/components/ui/button';
 import { useAuthSession } from '@/hooks/useAuth';
 import {
+  clearLocalLessonBackup,
   fetchAttachmentSignedUrl,
+  readLocalLessonBackup,
   uploadLessonVideo,
   useCourseDetail,
   useLessonPlayback,
   useUpdateLessonProgress,
+  writeLocalLessonBackup,
 } from '@/hooks/useCourses';
 
 export const Route = createFileRoute('/courses/$courseId_/learn')({
@@ -35,6 +38,8 @@ export const Route = createFileRoute('/courses/$courseId_/learn')({
   head: () => ({ meta: [{ title: 'Lesson Player — Svarakshiya Fashion Academy' }] }),
   component: LessonPlayerPage,
 });
+
+const ENABLE_MANUAL_COMPLETE = false;
 
 function formatDuration(totalSeconds: number): string {
   const mins = Math.floor(totalSeconds / 60);
@@ -70,6 +75,20 @@ function LessonPlayerPage() {
   const watermarkRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
+  const progressMutateRef = useRef(progressMutation.mutate);
+  progressMutateRef.current = progressMutation.mutate;
+  const lessonMetaRef = useRef({
+    lastPositionSeconds: currentLesson?.lastPositionSeconds ?? 0,
+    durationSeconds: currentLesson?.durationSeconds ?? 0,
+    isCompleted: currentLesson?.isCompleted ?? false,
+    userId: session?.user.id,
+  });
+  lessonMetaRef.current = {
+    lastPositionSeconds: currentLesson?.lastPositionSeconds ?? 0,
+    durationSeconds: currentLesson?.durationSeconds ?? 0,
+    isCompleted: currentLesson?.isCompleted ?? false,
+    userId: session?.user.id,
+  };
 
   // Move user watermark periodically inside the player to deter screen recording
   useEffect(() => {
@@ -103,11 +122,19 @@ function LessonPlayerPage() {
     return () => observer.disconnect();
   }, []);
 
-  // Attach HLS.js (or native video source) when signed playback URL loads
+  // Attach HLS.js (or native video source) when signed playback URL loads, resuming at lastPositionSeconds
   useEffect(() => {
     const video = videoRef.current;
     const url = playback?.playbackUrl;
-    if (!video || !url || tampered) return;
+    const lessonId = currentLesson?.id;
+    if (!video || !url || !lessonId || tampered) return;
+
+    const meta = lessonMetaRef.current;
+    const backup = readLocalLessonBackup(meta.userId, lessonId);
+    const rawResume = Math.max(meta.lastPositionSeconds, backup?.lastPositionSeconds ?? 0);
+    const duration = meta.durationSeconds;
+    const resumeSeconds =
+      meta.isCompleted && duration > 0 && rawResume >= duration - 5 ? 0 : rawResume;
 
     if (playback?.streamType === 'hls') {
       if (Hls.isSupported()) {
@@ -116,6 +143,7 @@ function LessonPlayerPage() {
           lowLatencyMode: true,
           maxBufferLength: 15,
           maxMaxBufferLength: 20,
+          startPosition: resumeSeconds > 0 ? resumeSeconds : -1,
         });
         hls.loadSource(url);
         hls.attachMedia(video);
@@ -130,12 +158,162 @@ function LessonPlayerPage() {
       }
       if (video.canPlayType('application/vnd.apple.mpegurl')) {
         video.src = url;
-        return;
+        const onLoaded = () => {
+          if (
+            resumeSeconds > 0 &&
+            Number.isFinite(video.duration) &&
+            resumeSeconds < video.duration
+          ) {
+            video.currentTime = resumeSeconds;
+          }
+        };
+        video.addEventListener('loadedmetadata', onLoaded, { once: true });
+        return () => video.removeEventListener('loadedmetadata', onLoaded);
       }
     }
 
     video.src = url;
-  }, [playback?.playbackUrl, playback?.streamType, tampered]);
+    const onLoaded = () => {
+      if (resumeSeconds > 0 && Number.isFinite(video.duration) && resumeSeconds < video.duration) {
+        video.currentTime = resumeSeconds;
+      }
+    };
+    video.addEventListener('loadedmetadata', onLoaded, { once: true });
+    return () => video.removeEventListener('loadedmetadata', onLoaded);
+  }, [playback?.playbackUrl, playback?.streamType, currentLesson?.id, tampered]);
+
+  // Track real played [startSec, endSec] ranges + offline backup + periodic & keepalive sync
+  useEffect(() => {
+    const video = videoRef.current;
+    const lessonId = currentLesson?.id;
+    const userId = session?.user.id;
+    if (!video || !lessonId || !playback?.playbackUrl || tampered) return;
+
+    const initialBackup = readLocalLessonBackup(userId, lessonId);
+    let segmentStart: number | null = null;
+    let pendingRanges: [number, number][] = [...(initialBackup?.pendingRanges ?? [])];
+    let lastPos = Math.max(
+      lessonMetaRef.current.lastPositionSeconds,
+      initialBackup?.lastPositionSeconds ?? 0,
+    );
+    let lastSyncedPos = lessonMetaRef.current.lastPositionSeconds;
+
+    const closeActiveSegment = () => {
+      if (segmentStart === null) return;
+      const now = video.currentTime;
+      if (Number.isFinite(now) && now > segmentStart + 0.5) {
+        pendingRanges.push([Math.floor(segmentStart), Math.ceil(now)]);
+      }
+      segmentStart = video.paused || video.seeking ? null : now;
+    };
+
+    const flushProgress = (keepalive = false) => {
+      closeActiveSegment();
+      const curPos = Number.isFinite(video.currentTime) ? Math.floor(video.currentTime) : lastPos;
+      const dur =
+        Number.isFinite(video.duration) && video.duration > 0
+          ? Math.round(video.duration)
+          : undefined;
+
+      if (pendingRanges.length === 0 && Math.abs(curPos - lastSyncedPos) < 2) {
+        return;
+      }
+
+      const rangesToSend = pendingRanges;
+      pendingRanges = [];
+      lastSyncedPos = curPos;
+
+      progressMutateRef.current(
+        {
+          lessonId,
+          watchedRanges: rangesToSend.length > 0 ? rangesToSend : undefined,
+          lastPositionSeconds: curPos,
+          durationSeconds: dur,
+          keepalive,
+        },
+        {
+          onSuccess: () => {
+            clearLocalLessonBackup(userId, lessonId);
+          },
+          onError: () => {
+            pendingRanges = [...rangesToSend, ...pendingRanges];
+            writeLocalLessonBackup(userId, lessonId, {
+              lastPositionSeconds: curPos,
+              pendingRanges,
+              durationSeconds: dur,
+              updatedAt: Date.now(),
+            });
+          },
+        },
+      );
+    };
+
+    // Flush any unsynced offline progress from a prior session immediately
+    if (pendingRanges.length > 0) {
+      flushProgress(false);
+    }
+
+    const onPlay = () => {
+      segmentStart = video.currentTime;
+    };
+    const onSeeking = () => {
+      closeActiveSegment();
+      segmentStart = null;
+    };
+    const onSeeked = () => {
+      if (!video.paused) segmentStart = video.currentTime;
+    };
+    const onTimeUpdate = () => {
+      if (video.paused || video.seeking) return;
+      const now = video.currentTime;
+      if (!Number.isFinite(now)) return;
+      if (segmentStart === null) {
+        segmentStart = now;
+      } else if (Math.abs(now - segmentStart) > 4 && now - segmentStart > 4) {
+        // Keep long continuous play segments; only reset on backward jump
+      } else if (now < segmentStart) {
+        segmentStart = now;
+      }
+      lastPos = Math.floor(now);
+      writeLocalLessonBackup(userId, lessonId, {
+        lastPositionSeconds: lastPos,
+        pendingRanges,
+        durationSeconds:
+          Number.isFinite(video.duration) && video.duration > 0
+            ? Math.round(video.duration)
+            : undefined,
+        updatedAt: Date.now(),
+      });
+    };
+    const onPauseOrEnded = () => flushProgress(false);
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') flushProgress(true);
+    };
+
+    video.addEventListener('play', onPlay);
+    video.addEventListener('seeking', onSeeking);
+    video.addEventListener('seeked', onSeeked);
+    video.addEventListener('timeupdate', onTimeUpdate);
+    video.addEventListener('pause', onPauseOrEnded);
+    video.addEventListener('ended', onPauseOrEnded);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    const intervalId = window.setInterval(() => {
+      if (!video.paused) flushProgress(false);
+    }, 10000);
+
+    return () => {
+      window.clearInterval(intervalId);
+      flushProgress(true);
+      video.removeEventListener('play', onPlay);
+      video.removeEventListener('seeking', onSeeking);
+      video.removeEventListener('seeked', onSeeked);
+      video.removeEventListener('timeupdate', onTimeUpdate);
+      video.removeEventListener('pause', onPauseOrEnded);
+      video.removeEventListener('ended', onPauseOrEnded);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, [currentLesson?.id, playback?.playbackUrl, session?.user.id, tampered]);
 
   if (isLoading || !course) {
     return (
@@ -261,7 +439,8 @@ function LessonPlayerPage() {
           )}
           <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-2 px-3 py-1 text-xs font-semibold text-foreground tabular-nums">
             <CheckCircle2 className="size-3.5 text-brand" />
-            {course.completedLessons} of {course.totalLessons} complete
+            {course.progressPercent}% &bull; {course.completedLessons} of {course.totalLessons}{' '}
+            complete
           </span>
           <span className="flex size-8 items-center justify-center rounded-full bg-tint text-xs font-bold text-brand">
             {initials}
@@ -354,7 +533,7 @@ function LessonPlayerPage() {
             <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4">
               <h1 className="text-xl font-bold text-foreground">{currentLesson?.title}</h1>
               <div className="flex items-center gap-4">
-                {currentLesson && (
+                {ENABLE_MANUAL_COMPLETE && currentLesson && (
                   <Button
                     type="button"
                     variant={currentLesson.isCompleted ? 'secondary' : 'default'}
@@ -458,10 +637,25 @@ function LessonPlayerPage() {
                       onClick={() => setCollapsed((p) => ({ ...p, [mod.id]: !isCollapsed }))}
                       className="flex w-full items-center justify-between px-4 py-3 text-left hover:bg-surface-2/50"
                     >
-                      <div>
-                        <div className="text-sm font-semibold text-foreground">{mod.title}</div>
-                        <div className="text-[11px] text-muted-foreground tabular-nums">
-                          {doneCount} of {mod.lessons.length}
+                      <div className="min-w-0 flex-1 pr-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="truncate text-sm font-semibold text-foreground">
+                            {mod.title}
+                          </div>
+                          <span className="shrink-0 text-[11px] font-semibold text-brand tabular-nums">
+                            {mod.progressPercent ?? 0}%
+                          </span>
+                        </div>
+                        <div className="mt-1 flex items-center gap-2">
+                          <div className="h-1 flex-1 overflow-hidden rounded-full bg-surface-2">
+                            <div
+                              className="h-full rounded-full bg-brand transition-all"
+                              style={{ width: `${mod.progressPercent ?? 0}%` }}
+                            />
+                          </div>
+                          <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums">
+                            {doneCount}/{mod.lessons.length}
+                          </span>
                         </div>
                       </div>
                       <ChevronDown
@@ -498,27 +692,45 @@ function LessonPlayerPage() {
                                   >
                                     {lesson.title}
                                   </div>
-                                  <div className="mt-0.5 text-[11px] text-muted-foreground">
-                                    Video
+                                  <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                                    <span>Video</span>
+                                    {(lesson.progressPercent ?? 0) > 0 && (
+                                      <span className="font-semibold text-brand tabular-nums">
+                                        • {lesson.progressPercent}%
+                                      </span>
+                                    )}
                                     {lesson.resources.length > 0 &&
                                       ` • Resources (${lesson.resources.length})`}
                                   </div>
                                 </div>
                               </button>
-                              <button
-                                type="button"
-                                aria-label={
-                                  lesson.isCompleted ? 'Mark incomplete' : 'Mark complete'
-                                }
-                                onClick={() => toggleComplete(lesson.id, lesson.isCompleted)}
-                                className="shrink-0 p-1 text-muted-foreground hover:text-brand"
-                              >
-                                {lesson.isCompleted ? (
-                                  <CheckCircle2 className="size-4 text-success" />
-                                ) : (
-                                  <Circle className="size-4" />
-                                )}
-                              </button>
+                              {ENABLE_MANUAL_COMPLETE ? (
+                                <button
+                                  type="button"
+                                  aria-label={
+                                    lesson.isCompleted ? 'Mark incomplete' : 'Mark complete'
+                                  }
+                                  onClick={() => toggleComplete(lesson.id, lesson.isCompleted)}
+                                  className="shrink-0 p-1 text-muted-foreground hover:text-brand"
+                                >
+                                  {lesson.isCompleted ? (
+                                    <CheckCircle2 className="size-4 text-success" />
+                                  ) : (
+                                    <Circle className="size-4" />
+                                  )}
+                                </button>
+                              ) : (
+                                <span
+                                  aria-label={lesson.isCompleted ? 'Completed' : 'In progress'}
+                                  className="shrink-0 p-1 text-muted-foreground"
+                                >
+                                  {lesson.isCompleted ? (
+                                    <CheckCircle2 className="size-4 text-success" />
+                                  ) : (
+                                    <Circle className="size-4" />
+                                  )}
+                                </span>
+                              )}
                             </li>
                           );
                         })}

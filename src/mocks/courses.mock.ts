@@ -24,6 +24,8 @@ export interface CourseLessonDetail {
   isFreePreview: boolean;
   position: number;
   watchedSeconds: number;
+  lastPositionSeconds?: number;
+  progressPercent?: number;
   isCompleted: boolean;
   resources: CourseResource[];
 }
@@ -33,6 +35,7 @@ export interface CourseModuleDetail {
   title: string;
   description: string | null;
   position: number;
+  progressPercent?: number;
   lessons: CourseLessonDetail[];
 }
 

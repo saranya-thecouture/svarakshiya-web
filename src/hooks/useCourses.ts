@@ -23,8 +23,54 @@ interface CoursesResponse {
 interface ProgressResponse {
   lessonId: string;
   watchedSeconds: number;
+  lastPositionSeconds?: number;
+  lessonProgressPercent?: number;
   isCompleted: boolean;
   progressPercent: number;
+}
+
+export interface LocalLessonProgressBackup {
+  lastPositionSeconds: number;
+  pendingRanges: [number, number][];
+  durationSeconds?: number;
+  updatedAt: number;
+}
+
+function getBackupKey(userId: string | undefined, lessonId: string): string {
+  return `svarakshiya:lesson-progress:${userId ?? 'anon'}:${lessonId}`;
+}
+
+export function readLocalLessonBackup(
+  userId: string | undefined,
+  lessonId: string,
+): LocalLessonProgressBackup | null {
+  try {
+    const raw = window.localStorage.getItem(getBackupKey(userId, lessonId));
+    if (!raw) return null;
+    return JSON.parse(raw) as LocalLessonProgressBackup;
+  } catch {
+    return null;
+  }
+}
+
+export function writeLocalLessonBackup(
+  userId: string | undefined,
+  lessonId: string,
+  backup: LocalLessonProgressBackup,
+): void {
+  try {
+    window.localStorage.setItem(getBackupKey(userId, lessonId), JSON.stringify(backup));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function clearLocalLessonBackup(userId: string | undefined, lessonId: string): void {
+  try {
+    window.localStorage.removeItem(getBackupKey(userId, lessonId));
+  } catch {
+    // Ignore
+  }
 }
 
 interface SignedAttachmentResponse {
@@ -76,13 +122,19 @@ export function useUpdateLessonProgress(courseId: string) {
   return useMutation({
     mutationFn: async (input: {
       lessonId: string;
+      watchedRanges?: [number, number][];
+      lastPositionSeconds?: number;
+      durationSeconds?: number;
       watchedSeconds?: number;
       isCompleted?: boolean;
+      keepalive?: boolean;
     }): Promise<ProgressResponse> => {
       if (isLovableMode) {
         return {
           lessonId: input.lessonId,
           watchedSeconds: input.watchedSeconds ?? 0,
+          lastPositionSeconds: input.lastPositionSeconds ?? 0,
+          lessonProgressPercent: input.isCompleted ? 100 : 0,
           isCompleted: input.isCompleted ?? true,
           progressPercent: input.isCompleted ? 100 : 0,
         };
@@ -91,8 +143,12 @@ export function useUpdateLessonProgress(courseId: string) {
         `/api/v1/courses/${encodeURIComponent(courseId)}/lessons/${encodeURIComponent(input.lessonId)}/progress`,
         {
           method: 'POST',
+          keepalive: input.keepalive,
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
+            watchedRanges: input.watchedRanges,
+            lastPositionSeconds: input.lastPositionSeconds,
+            durationSeconds: input.durationSeconds,
             watchedSeconds: input.watchedSeconds,
             isCompleted: input.isCompleted,
           }),
