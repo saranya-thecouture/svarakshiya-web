@@ -16,6 +16,7 @@ import { UIProvider } from '@/components/layout/ui-context';
 import { Toaster } from '@/components/ui/sonner';
 import { isLovableMode } from '@/config/env';
 import { useAuthSession } from '@/hooks/useAuth';
+import { useCommunityLive } from '@/hooks/useCommunity';
 
 function NotFoundComponent() {
   return (
@@ -95,6 +96,10 @@ function getRequiredPermission(pathname: string): string | undefined {
 
 function ProtectedLayout({ pathname }: { pathname: string }) {
   const session = useAuthSession();
+
+  useCommunityLive((channelIds) => {
+    window.dispatchEvent(new CustomEvent('svarakshiya:post-created', { detail: channelIds }));
+  });
 
   if (!isLovableMode && !session) {
     return <Navigate to="/login" replace />;

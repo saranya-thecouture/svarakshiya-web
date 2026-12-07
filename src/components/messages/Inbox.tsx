@@ -1,30 +1,64 @@
 import { ArrowLeft, Plus, Search, Send } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { isLovableMode } from '@/config/env';
 import type { Thread } from '@/data/community';
-import { useMessageThreads } from '@/hooks/useMessages';
+import {
+  useCreateThread,
+  useMarkThreadRead,
+  useMessageContacts,
+  useMessageThreads,
+  useSendDirectMessage,
+} from '@/hooks/useMessages';
 
 const FILTERS = ['All', 'Unread', 'Mentors', 'Masterclass'] as const;
 type Filter = (typeof FILTERS)[number];
 
 function initials(name: string) {
-  return name
-    .split(' ')
-    .map((w) => w[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase();
+  return (
+    name
+      .split(' ')
+      .filter(Boolean)
+      .map((w) => w[0])
+      .join('')
+      .slice(0, 2)
+      .toUpperCase() || 'S'
+  );
 }
 
-export function Inbox({ onUnreadChange }: { onUnreadChange: (n: number) => void }) {
-  const { data: initialThreads } = useMessageThreads();
-  const [threads, setThreads] = useState<Thread[]>(initialThreads);
-  const [activeId, setActiveId] = useState<string | null>(null);
+export function Inbox({
+  onUnreadChange,
+  initialThreadId,
+  onConsumeInitialThread,
+}: {
+  onUnreadChange: (n: number) => void;
+  initialThreadId?: string | null;
+  onConsumeInitialThread?: () => void;
+}) {
+  const { data: apiThreads } = useMessageThreads();
+  const [mockThreads, setMockThreads] = useState<Thread[]>(apiThreads);
+  const [newChatOpen, setNewChatOpen] = useState(false);
+  const [contactQuery, setContactQuery] = useState('');
+  const { data: contacts } = useMessageContacts(newChatOpen);
+  const createThread = useCreateThread();
+  const sendDirectMessage = useSendDirectMessage();
+  const markThreadRead = useMarkThreadRead();
+
+  const threads = isLovableMode ? mockThreads : apiThreads;
+  const [activeId, setActiveId] = useState<string | null>(initialThreadId ?? null);
   const [filter, setFilter] = useState<Filter>('All');
   const [query, setQuery] = useState('');
   const [draft, setDraft] = useState('');
   const endRef = useRef<HTMLDivElement>(null);
   const active = threads.find((t) => t.id === activeId) ?? null;
+
+  useEffect(() => {
+    if (initialThreadId && threads.some((t) => t.id === initialThreadId)) {
+      setActiveId(initialThreadId);
+      onConsumeInitialThread?.();
+    }
+  }, [initialThreadId, threads, onConsumeInitialThread]);
 
   useEffect(() => {
     onUnreadChange(threads.filter((t) => t.unread > 0).length);
@@ -33,6 +67,12 @@ export function Inbox({ onUnreadChange }: { onUnreadChange: (n: number) => void 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: 'end' });
   }, [active?.messages.length, activeId]);
+
+  useEffect(() => {
+    if (!isLovableMode && active && active.unread > 0 && !markThreadRead.isPending) {
+      markThreadRead.mutate(active.id);
+    }
+  }, [active, markThreadRead]);
 
   const visible = threads.filter((t) => {
     if (query && !t.name.toLowerCase().includes(query.toLowerCase())) return false;
@@ -44,26 +84,68 @@ export function Inbox({ onUnreadChange }: { onUnreadChange: (n: number) => void 
 
   const open = (id: string) => {
     setActiveId(id);
-    setThreads((ts) => ts.map((t) => (t.id === id ? { ...t, unread: 0 } : t)));
+    if (isLovableMode) {
+      setMockThreads((ts) => ts.map((t) => (t.id === id ? { ...t, unread: 0 } : t)));
+      return;
+    }
+    const target = threads.find((t) => t.id === id);
+    if (target && target.unread > 0) {
+      markThreadRead.mutate(id);
+    }
   };
 
-  const send = () => {
+  const send = async () => {
     const text = draft.trim();
     if (!text || !active) return;
-    const time = new Date().toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
-    setThreads((ts) =>
-      ts.map((t) =>
-        t.id === active.id
-          ? {
-              ...t,
-              time,
-              messages: [...t.messages, { id: `${Date.now()}`, from: 'me', text, time }],
-            }
-          : t,
-      ),
-    );
-    setDraft('');
+
+    if (isLovableMode) {
+      const time = new Date().toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+      setMockThreads((ts) =>
+        ts.map((t) =>
+          t.id === active.id
+            ? {
+                ...t,
+                time,
+                messages: [...t.messages, { id: `${Date.now()}`, from: 'me', text, time }],
+              }
+            : t,
+        ),
+      );
+      setDraft('');
+      return;
+    }
+
+    try {
+      await sendDirectMessage.mutateAsync({ threadId: active.id, body: text });
+      setDraft('');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to send message');
+    }
   };
+
+  const startConversation = async (contactId: string) => {
+    if (isLovableMode) {
+      toast('New messages coming soon [Demo]');
+      setNewChatOpen(false);
+      return;
+    }
+
+    try {
+      const thread = await createThread.mutateAsync(contactId);
+      setNewChatOpen(false);
+      setContactQuery('');
+      setActiveId(thread.id);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Unable to start conversation');
+    }
+  };
+
+  const filteredContacts = contacts.filter(
+    (c) =>
+      !contactQuery.trim() ||
+      c.name.toLowerCase().includes(contactQuery.toLowerCase()) ||
+      c.username.toLowerCase().includes(contactQuery.toLowerCase()),
+  );
 
   return (
     <div className="flex h-[calc(100vh-68px)] min-h-0">
@@ -75,7 +157,7 @@ export function Inbox({ onUnreadChange }: { onUnreadChange: (n: number) => void 
           <button
             type="button"
             aria-label="New message"
-            onClick={() => toast('New messages coming soon [Demo]')}
+            onClick={() => setNewChatOpen(true)}
             className="flex size-8 items-center justify-center rounded-full bg-surface-2 hover:bg-tint hover:text-brand"
           >
             <Plus className="size-4" />
@@ -131,7 +213,7 @@ export function Inbox({ onUnreadChange }: { onUnreadChange: (n: number) => void 
                     <span
                       className={`truncate text-xs ${t.unread ? 'font-semibold text-foreground' : 'text-muted-foreground'}`}
                     >
-                      {t.messages.at(-1)?.text}
+                      {t.messages.at(-1)?.text ?? 'No messages yet'}
                     </span>
                     {t.unread > 0 && (
                       <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-destructive text-[10px] font-bold text-destructive-foreground tabular-nums">
@@ -145,7 +227,7 @@ export function Inbox({ onUnreadChange }: { onUnreadChange: (n: number) => void 
           ))}
           {visible.length === 0 && (
             <li className="p-6 text-center text-sm text-muted-foreground">
-              No conversations match.
+              No conversations yet. Click + to start one.
             </li>
           )}
         </ul>
@@ -198,7 +280,7 @@ export function Inbox({ onUnreadChange }: { onUnreadChange: (n: number) => void 
               className="flex items-center gap-2 border-t border-border bg-card p-3"
               onSubmit={(e) => {
                 e.preventDefault();
-                send();
+                void send();
               }}
             >
               <input
@@ -210,8 +292,9 @@ export function Inbox({ onUnreadChange }: { onUnreadChange: (n: number) => void 
               />
               <button
                 type="submit"
+                disabled={sendDirectMessage.isPending}
                 aria-label="Send message"
-                className="flex size-11 items-center justify-center rounded-lg bg-primary text-primary-foreground hover:bg-primary-hover"
+                className="flex size-11 items-center justify-center rounded-lg bg-primary text-primary-foreground hover:bg-primary-hover disabled:opacity-50"
               >
                 <Send className="size-4" />
               </button>
@@ -223,6 +306,47 @@ export function Inbox({ onUnreadChange }: { onUnreadChange: (n: number) => void 
           </div>
         )}
       </section>
+
+      <Dialog open={newChatOpen} onOpenChange={setNewChatOpen}>
+        <DialogContent className="w-[92vw] max-w-md rounded-xl p-5">
+          <DialogHeader>
+            <DialogTitle>New Message</DialogTitle>
+          </DialogHeader>
+          <label className="flex h-10 items-center gap-2 rounded-lg bg-surface-2 px-3">
+            <Search className="size-4 text-muted-foreground" />
+            <input
+              value={contactQuery}
+              onChange={(e) => setContactQuery(e.target.value)}
+              placeholder="Search mentors or learners..."
+              className="w-full bg-transparent text-sm outline-hidden placeholder:text-muted-foreground"
+            />
+          </label>
+          <div className="max-h-72 space-y-1 overflow-y-auto pt-1">
+            {filteredContacts.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                disabled={createThread.isPending}
+                onClick={() => void startConversation(c.id)}
+                className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left hover:bg-surface-2"
+              >
+                <span
+                  className={`flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-bold ${c.kind === 'mentor' ? 'bg-primary text-primary-foreground' : 'bg-tint text-brand'}`}
+                >
+                  {initials(c.name)}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-semibold">{c.name}</span>
+                  <span className="block truncate text-xs text-muted-foreground">{c.headline}</span>
+                </span>
+              </button>
+            ))}
+            {filteredContacts.length === 0 && (
+              <p className="py-6 text-center text-sm text-muted-foreground">No matching users.</p>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

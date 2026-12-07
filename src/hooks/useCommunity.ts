@@ -7,7 +7,10 @@ import type {
   ChannelReactionPolicy,
   Comment,
   Post,
+  Thread,
 } from '@/data/community';
+import type { ApiDirectMessage } from '@/hooks/useMessages';
+import type { NotificationItem, NotificationsResponse } from '@/hooks/useNotifications';
 import { apiFetch } from '@/lib/api-client';
 import { useAuthSession } from '@/lib/auth-session';
 import {
@@ -504,7 +507,17 @@ export function useCommunityLive(onNewPost?: (channelIds: string[]) => void): vo
                 actorUserId: string;
                 liked: boolean;
               }
-            | { type: 'post:policy_updated' };
+            | { type: 'post:policy_updated' }
+            | {
+                type: 'dm:created';
+                threadId: string;
+                senderUserId: string;
+                message: ApiDirectMessage;
+              }
+            | {
+                type: 'notification:created';
+                notification: NotificationItem;
+              };
 
           if (msg.type === 'post:created') {
             const mapped = mapApiPost(msg.post);
@@ -562,6 +575,43 @@ export function useCommunityLive(onNewPost?: (channelIds: string[]) => void): vo
             );
           } else if (msg.type === 'post:policy_updated') {
             void queryClient.invalidateQueries({ queryKey });
+          } else if (msg.type === 'dm:created') {
+            const dmKey = ['dm-threads', session.user.id];
+            const isFromMe = msg.senderUserId === session.user.id;
+            const normalizedMsg = {
+              ...msg.message,
+              from: isFromMe ? ('me' as const) : ('them' as const),
+            };
+            const existingThreads = queryClient.getQueryData<Thread[]>(dmKey);
+            if (!existingThreads || !existingThreads.some((t) => t.id === msg.threadId)) {
+              void queryClient.invalidateQueries({ queryKey: dmKey });
+            } else {
+              queryClient.setQueryData<Thread[]>(dmKey, (prev = []) =>
+                prev.map((t) => {
+                  if (t.id !== msg.threadId) return t;
+                  if (t.messages.some((m) => m.id === normalizedMsg.id)) return t;
+                  return {
+                    ...t,
+                    time: normalizedMsg.time,
+                    unread: isFromMe ? t.unread : t.unread + 1,
+                    messages: [...t.messages, normalizedMsg],
+                  };
+                }),
+              );
+            }
+          } else if (msg.type === 'notification:created') {
+            const notifKey = ['notifications', session.user.id];
+            queryClient.setQueryData<NotificationsResponse>(notifKey, (prev) => {
+              const current = prev ?? { notifications: [], unreadCount: 0 };
+              if (current.notifications.some((n) => n.id === msg.notification.id)) {
+                return current;
+              }
+              const nextList = [msg.notification, ...current.notifications].slice(0, 30);
+              return {
+                notifications: nextList,
+                unreadCount: nextList.filter((n) => !n.isRead).length,
+              };
+            });
           }
         } catch {
           // Ignore malformed WS payloads
