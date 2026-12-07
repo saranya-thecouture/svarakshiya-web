@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Upload as TusUpload } from 'tus-js-client';
 import { isLovableMode } from '@/config/env';
 import type { Course } from '@/data/courses';
 import { apiFetch } from '@/lib/api-client';
@@ -113,6 +114,109 @@ export async function fetchAttachmentSignedUrl(attachmentId: string): Promise<st
     `/api/v1/attachments/${encodeURIComponent(attachmentId)}/url`,
   );
   return res.url;
+}
+
+export interface LessonPlaybackResponse {
+  provider: 'local' | 'bunny' | 'external' | null;
+  streamType: 'hls' | 'mp4' | null;
+  playbackUrl: string | null;
+  expiresAt: string | null;
+}
+
+export function useLessonPlayback(courseId: string, lessonId: string | undefined) {
+  const session = useAuthSession();
+  const query = useQuery({
+    queryKey: ['lesson-playback', courseId, lessonId ?? 'none', session?.user.id ?? 'anon'],
+    enabled: !isLovableMode && !!session?.accessToken && Boolean(courseId) && Boolean(lessonId),
+    queryFn: () =>
+      apiFetch<LessonPlaybackResponse>(
+        `/api/v1/courses/${encodeURIComponent(courseId)}/lessons/${encodeURIComponent(lessonId!)}/playback`,
+      ),
+    staleTime: 45 * 60 * 1000,
+  });
+
+  if (isLovableMode) {
+    return { data: undefined, isLoading: false };
+  }
+
+  return {
+    data: query.data,
+    isLoading: query.isLoading,
+  };
+}
+
+interface LessonVideoUploadInit {
+  provider: 'local' | 'bunny';
+  method: 'PUT' | 'TUS';
+  uploadUrl: string;
+  videoProviderId: string;
+  headers: Record<string, string>;
+}
+
+export async function uploadLessonVideo(input: {
+  courseId: string;
+  lessonId: string;
+  file: File;
+  onProgress?: (percent: number) => void;
+}): Promise<LessonVideoUploadInit> {
+  const init = await apiFetch<LessonVideoUploadInit>(
+    `/api/v1/courses/${encodeURIComponent(input.courseId)}/lessons/${encodeURIComponent(input.lessonId)}/video-upload`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        filename: input.file.name,
+        contentType: input.file.type || 'video/mp4',
+      }),
+    },
+  );
+
+  if (init.method === 'TUS') {
+    await new Promise<void>((resolve, reject) => {
+      const upload = new TusUpload(input.file, {
+        endpoint: init.uploadUrl,
+        retryDelays: [0, 3000, 5000, 10000],
+        headers: init.headers,
+        metadata: {
+          filetype: input.file.type || 'video/mp4',
+          title: input.file.name,
+        },
+        onError: (err) => reject(err),
+        onProgress: (bytesUploaded, bytesTotal) => {
+          if (bytesTotal > 0) {
+            input.onProgress?.(Math.round((bytesUploaded / bytesTotal) * 100));
+          }
+        },
+        onSuccess: () => resolve(),
+      });
+      upload.start();
+    });
+    return init;
+  }
+
+  await new Promise<void>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('PUT', init.uploadUrl, true);
+    for (const [k, v] of Object.entries(init.headers)) {
+      xhr.setRequestHeader(k, v);
+    }
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable && event.total > 0) {
+        input.onProgress?.(Math.round((event.loaded / event.total) * 100));
+      }
+    };
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve();
+      } else {
+        reject(new Error(`Video upload failed (${xhr.status})`));
+      }
+    };
+    xhr.onerror = () => reject(new Error('Network error during video upload'));
+    xhr.send(input.file);
+  });
+
+  return init;
 }
 
 export function useCourseFiltersMeta() {

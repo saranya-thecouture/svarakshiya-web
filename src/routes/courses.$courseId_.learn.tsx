@@ -1,4 +1,6 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router';
+import Hls from 'hls.js';
 import {
   ArrowLeft,
   CheckCircle2,
@@ -10,6 +12,7 @@ import {
   FileText,
   Play,
   ShieldAlert,
+  Upload,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -19,7 +22,9 @@ import { Button } from '@/components/ui/button';
 import { useAuthSession } from '@/hooks/useAuth';
 import {
   fetchAttachmentSignedUrl,
+  uploadLessonVideo,
   useCourseDetail,
+  useLessonPlayback,
   useUpdateLessonProgress,
 } from '@/hooks/useCourses';
 
@@ -41,19 +46,30 @@ function LessonPlayerPage() {
   const { courseId } = Route.useParams();
   const { lesson: selectedLessonId } = Route.useSearch();
   const navigate = useNavigate();
+  const qc = useQueryClient();
   const session = useAuthSession();
   const { data: course, isLoading } = useCourseDetail(courseId);
   const progressMutation = useUpdateLessonProgress(courseId);
+
+  const allLessons = course?.modules.flatMap((m) => m.lessons) ?? [];
+  const activeIndex = Math.max(
+    0,
+    allLessons.findIndex((l) => l.id === selectedLessonId),
+  );
+  const currentLesson = allLessons[activeIndex] ?? allLessons[0];
+  const { data: playback } = useLessonPlayback(courseId, currentLesson?.id);
 
   const [activeTab, setActiveTab] = useState<'description' | 'resources'>('description');
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const [watermarkPos, setWatermarkPos] = useState({ top: '14%', left: '10%' });
   const [tampered, setTampered] = useState(false);
+  const [uploadPercent, setUploadPercent] = useState<number | null>(null);
 
   const playerBoxRef = useRef<HTMLDivElement>(null);
   const watermarkRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const videoInputRef = useRef<HTMLInputElement>(null);
 
   // Move user watermark periodically inside the player to deter screen recording
   useEffect(() => {
@@ -87,6 +103,38 @@ function LessonPlayerPage() {
     return () => observer.disconnect();
   }, []);
 
+  // Attach HLS.js (or native video source) when signed playback URL loads
+  useEffect(() => {
+    const video = videoRef.current;
+    const url = playback?.playbackUrl;
+    if (!video || !url || tampered) return;
+
+    if (playback?.streamType === 'hls') {
+      if (Hls.isSupported()) {
+        const hls = new Hls({
+          enableWorker: true,
+          lowLatencyMode: true,
+        });
+        hls.loadSource(url);
+        hls.attachMedia(video);
+        hls.on(Hls.Events.ERROR, (_event, data) => {
+          if (data.fatal) {
+            toast.error('Video stream failed to load. Please refresh to retry.');
+          }
+        });
+        return () => {
+          hls.destroy();
+        };
+      }
+      if (video.canPlayType('application/vnd.apple.mpegurl')) {
+        video.src = url;
+        return;
+      }
+    }
+
+    video.src = url;
+  }, [playback?.playbackUrl, playback?.streamType, tampered]);
+
   if (isLoading || !course) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background">
@@ -95,12 +143,6 @@ function LessonPlayerPage() {
     );
   }
 
-  const allLessons = course.modules.flatMap((m) => m.lessons);
-  const activeIndex = Math.max(
-    0,
-    allLessons.findIndex((l) => l.id === selectedLessonId),
-  );
-  const currentLesson = allLessons[activeIndex] ?? allLessons[0];
   const prevLesson = activeIndex > 0 ? allLessons[activeIndex - 1] : undefined;
   const nextLesson =
     activeIndex >= 0 && activeIndex < allLessons.length - 1
@@ -146,6 +188,33 @@ function LessonPlayerPage() {
     ? `${user.firstName[0] ?? ''}${user.lastName?.[0] ?? ''}`.toUpperCase() || 'U'
     : 'PR';
 
+  const canUploadVideo = Boolean(session?.user.permissions?.includes('admin:access'));
+
+  const handleVideoFileSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file || !currentLesson) return;
+
+    setUploadPercent(0);
+    try {
+      await uploadLessonVideo({
+        courseId: course.id,
+        lessonId: currentLesson.id,
+        file,
+        onProgress: (pct) => setUploadPercent(pct),
+      });
+      toast.success('Video uploaded! It will be ready to stream shortly.');
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ['course-detail', course.id] }),
+        qc.invalidateQueries({ queryKey: ['lesson-playback', course.id, currentLesson.id] }),
+      ]);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to upload video');
+    } finally {
+      setUploadPercent(null);
+    }
+  };
+
   const lessonResources = [...(currentLesson?.resources ?? []), ...course.resources];
 
   return (
@@ -166,6 +235,28 @@ function LessonPlayerPage() {
         </div>
 
         <div className="flex shrink-0 items-center gap-3">
+          {canUploadVideo && currentLesson && (
+            <>
+              <input
+                ref={videoInputRef}
+                type="file"
+                accept="video/*"
+                onChange={handleVideoFileSelect}
+                className="hidden"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={uploadPercent !== null}
+                onClick={() => videoInputRef.current?.click()}
+                className="gap-1.5 text-xs"
+              >
+                <Upload className="size-3.5" />
+                {uploadPercent !== null ? `Uploading ${uploadPercent}%` : 'Upload Video'}
+              </Button>
+            </>
+          )}
           <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-2 px-3 py-1 text-xs font-semibold text-foreground tabular-nums">
             <CheckCircle2 className="size-3.5 text-brand" />
             {course.completedLessons} of {course.totalLessons} complete
@@ -190,12 +281,12 @@ function LessonPlayerPage() {
                 <ShieldAlert className="size-8 text-destructive" />
                 <p className="text-sm font-semibold">Playback paused due to watermark tampering.</p>
               </div>
-            ) : currentLesson?.videoProviderId?.startsWith('http') ? (
+            ) : playback?.playbackUrl ? (
               <video
                 ref={videoRef}
-                src={currentLesson.videoProviderId}
                 controls
                 controlsList="nodownload"
+                playsInline
                 className="h-full w-full"
               />
             ) : (
