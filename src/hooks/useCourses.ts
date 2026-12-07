@@ -175,6 +175,7 @@ export async function uploadLessonVideo(input: {
     await new Promise<void>((resolve, reject) => {
       const upload = new TusUpload(input.file, {
         endpoint: init.uploadUrl,
+        chunkSize: 5 * 1024 * 1024,
         retryDelays: [0, 3000, 5000, 10000],
         headers: init.headers,
         metadata: {
@@ -191,32 +192,43 @@ export async function uploadLessonVideo(input: {
       });
       upload.start();
     });
-    return init;
+  } else {
+    await new Promise<void>((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('PUT', init.uploadUrl, true);
+      for (const [k, v] of Object.entries(init.headers)) {
+        xhr.setRequestHeader(k, v);
+      }
+      xhr.upload.onprogress = (event) => {
+        if (event.lengthComputable && event.total > 0) {
+          input.onProgress?.(Math.round((event.loaded / event.total) * 100));
+        }
+      };
+      xhr.onload = () => {
+        if (xhr.status >= 200 && xhr.status < 300) {
+          resolve();
+        } else {
+          reject(new Error(`Video upload failed (${xhr.status})`));
+        }
+      };
+      xhr.onerror = () => reject(new Error('Network error during video upload'));
+      xhr.send(input.file);
+    });
   }
 
-  await new Promise<void>((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open('PUT', init.uploadUrl, true);
-    for (const [k, v] of Object.entries(init.headers)) {
-      xhr.setRequestHeader(k, v);
-    }
-    xhr.upload.onprogress = (event) => {
-      if (event.lengthComputable && event.total > 0) {
-        input.onProgress?.(Math.round((event.loaded / event.total) * 100));
-      }
-    };
-    xhr.onload = () => {
-      if (xhr.status >= 200 && xhr.status < 300) {
-        resolve();
-      } else {
-        reject(new Error(`Video upload failed (${xhr.status})`));
-      }
-    };
-    xhr.onerror = () => reject(new Error('Network error during video upload'));
-    xhr.send(input.file);
-  });
+  const confirmed = await apiFetch<{ videoProviderId: string; streamType: 'hls' | 'mp4' }>(
+    `/api/v1/courses/${encodeURIComponent(input.courseId)}/lessons/${encodeURIComponent(input.lessonId)}/video-confirm`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ videoProviderId: init.videoProviderId }),
+    },
+  );
 
-  return init;
+  return {
+    ...init,
+    videoProviderId: confirmed.videoProviderId,
+  };
 }
 
 export function useCourseFiltersMeta() {

@@ -114,6 +114,8 @@ function LessonPlayerPage() {
         const hls = new Hls({
           enableWorker: true,
           lowLatencyMode: true,
+          maxBufferLength: 15,
+          maxMaxBufferLength: 20,
         });
         hls.loadSource(url);
         hls.attachMedia(video);
