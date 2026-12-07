@@ -54,9 +54,10 @@ const MOCK_NOTIFICATIONS: NotificationsResponse = {
 
 export function useNotifications() {
   const session = useAuthSession();
+  const canReadCommunity = Boolean(session?.user.permissions?.includes('community:read'));
   const query = useQuery({
     queryKey: ['notifications', session?.user.id ?? 'anon'],
-    enabled: !isLovableMode && !!session?.accessToken,
+    enabled: !isLovableMode && !!session?.accessToken && canReadCommunity,
     retry: false,
     queryFn: () => apiFetch<NotificationsResponse>('/api/v1/notifications'),
   });
