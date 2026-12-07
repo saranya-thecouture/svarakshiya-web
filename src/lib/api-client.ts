@@ -71,8 +71,7 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
   }
 
   if (res.status === 401) {
-    setAuthSession(null);
-    throw new Error('Session expired. Please log in again.');
+    throw new Error('Unauthorized');
   }
 
   const data = (await res.json().catch(() => ({}))) as {

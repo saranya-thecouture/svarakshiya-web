@@ -57,6 +57,7 @@ export function useNotifications() {
   const query = useQuery({
     queryKey: ['notifications', session?.user.id ?? 'anon'],
     enabled: !isLovableMode && !!session?.accessToken,
+    retry: false,
     queryFn: () => apiFetch<NotificationsResponse>('/api/v1/notifications'),
   });
 
