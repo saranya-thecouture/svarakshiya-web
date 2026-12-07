@@ -1,9 +1,32 @@
+export interface ChannelPostingPolicy {
+  allowLearnerPosts: boolean;
+  requireTitle: boolean;
+  requireDescription: boolean;
+  minDescriptionLength?: number;
+  mediaRule:
+    'none' | 'optional' | 'photo_only' | 'photo_required' | 'video_required' | 'media_required';
+  maxAttachments: number;
+}
+
+export interface ChannelReactionPolicy {
+  allowLikes: boolean;
+  allowComments: boolean;
+  showLikeCount: boolean;
+  showCommentCount: boolean;
+  childOverridable: boolean;
+}
+
 export interface Channel {
   id: string;
   name: string;
   unread?: number;
   locked?: boolean;
   description: string;
+  minRoleRank?: number;
+  minWriteRoleRank?: number;
+  canPost?: boolean;
+  postingPolicy?: ChannelPostingPolicy;
+  reactionPolicy?: ChannelReactionPolicy;
 }
 export interface ChannelGroup {
   id: string;
@@ -89,8 +112,20 @@ export const TOPIC_TAGS = ['#ArmholeFit', '#MeasurementHelp', '#FirstKurti', '#F
 export const TIERS = ['Masterclass Participants', 'Pattern Club Members [Demo]'];
 
 export interface Comment {
+  id?: string;
+  postId?: string;
+  parentCommentId?: string | null;
   author: string;
   text: string;
+  likesCount?: number | null;
+  likedByMe?: boolean;
+  createdAt?: string;
+}
+export interface PostAttachment {
+  id: string;
+  fileName: string;
+  mimeType: string;
+  title?: string | null;
 }
 export interface Post {
   id: string;
@@ -100,12 +135,19 @@ export interface Post {
   time: string;
   channelId: string;
   channelName: string;
+  channelIds?: string[];
+  channelNames?: string[];
   tier: string;
   tags: string[];
+  title?: string;
   body: string;
   pinned?: boolean;
   preview?: { title: string; meta: string };
-  likes: number;
+  likes: number | null;
+  commentsCount?: number | null;
+  likedByMe?: boolean;
+  effectiveReactions?: ChannelReactionPolicy;
+  attachments?: PostAttachment[];
   comments: Comment[];
 }
 

@@ -44,6 +44,13 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
   const session = getAuthSession();
   const buildHeaders = (token?: string) => {
     const headers = new Headers(init.headers);
+    if (
+      init.body !== undefined &&
+      !(init.body instanceof FormData) &&
+      !headers.has('Content-Type')
+    ) {
+      headers.set('Content-Type', 'application/json');
+    }
     if (token) headers.set('Authorization', `Bearer ${token}`);
     return headers;
   };
@@ -64,8 +71,7 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
   }
 
   if (res.status === 401) {
-    setAuthSession(null);
-    throw new Error('Session expired. Please log in again.');
+    throw new Error('Unauthorized');
   }
 
   const data = (await res.json().catch(() => ({}))) as {

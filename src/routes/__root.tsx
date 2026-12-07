@@ -16,6 +16,29 @@ import { UIProvider } from '@/components/layout/ui-context';
 import { Toaster } from '@/components/ui/sonner';
 import { isLovableMode } from '@/config/env';
 import { useAuthSession } from '@/hooks/useAuth';
+import { useCommunityLive } from '@/hooks/useCommunity';
+
+function UnauthorizedComponent() {
+  return (
+    <div className="flex flex-1 items-center justify-center bg-background px-4 py-16">
+      <div className="max-w-md text-center">
+        <h1 className="text-7xl font-bold text-foreground">401</h1>
+        <h2 className="mt-4 text-xl font-semibold text-foreground">Unauthorized</h2>
+        <p className="mt-2 text-sm text-muted-foreground">
+          You don&apos;t have permission to access this page with your current role.
+        </p>
+        <div className="mt-6">
+          <Link
+            to="/courses"
+            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+          >
+            Go to Courses
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function NotFoundComponent() {
   return (
@@ -96,6 +119,10 @@ function getRequiredPermission(pathname: string): string | undefined {
 function ProtectedLayout({ pathname }: { pathname: string }) {
   const session = useAuthSession();
 
+  useCommunityLive((channelIds) => {
+    window.dispatchEvent(new CustomEvent('svarakshiya:post-created', { detail: channelIds }));
+  });
+
   if (!isLovableMode && !session) {
     return <Navigate to="/login" replace />;
   }
@@ -111,7 +138,7 @@ function ProtectedLayout({ pathname }: { pathname: string }) {
   return (
     <div className="flex min-h-screen flex-col">
       {!isPlayerRoute && <SiteHeader />}
-      {isAuthorized ? <Outlet /> : <NotFoundComponent />}
+      {isAuthorized ? <Outlet /> : <UnauthorizedComponent />}
       {!isPlayerRoute && <CourseDialogs />}
       <SupportButton />
     </div>

@@ -1,11 +1,14 @@
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, useRouterState } from '@tanstack/react-router';
 import { PanelLeft } from 'lucide-react';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import type { Channel } from '@/data/community';
 import { useChannelGroups } from '@/hooks/useCommunity';
+import { useMessageThreads } from '@/hooks/useMessages';
 import { CommunitySidebar, type CommunityView } from '@/components/community/CommunitySidebar';
 import { Feed } from '@/components/community/Feed';
+import { PostComposer } from '@/components/community/PostComposer';
 import { Inbox } from '@/components/messages/Inbox';
 
 export const Route = createFileRoute('/community')({
@@ -32,21 +35,68 @@ export const Route = createFileRoute('/community')({
 
 function CommunityPage() {
   const { data: channelGroups } = useChannelGroups();
-  const [view, setView] = useState<CommunityView>('feed');
+  const { data: dmThreads } = useMessageThreads();
+  const searchStr = useRouterState({ select: (s) => s.location.searchStr });
+  const [view, setView] = useState<CommunityView>(() =>
+    new URLSearchParams(searchStr).get('view') === 'messages' ? 'messages' : 'feed',
+  );
   const [channel, setChannel] = useState<Channel | null>(null);
+  const [initialThreadId, setInitialThreadId] = useState<string | null>(() =>
+    new URLSearchParams(searchStr).get('thread'),
+  );
   const [unread, setUnread] = useState<Record<string, number>>(() =>
     Object.fromEntries(channelGroups.flatMap((g) => g.channels).map((c) => [c.id, c.unread ?? 0])),
   );
-  const [messagesUnread, setMessagesUnread] = useState(2);
+  const [messagesUnread, setMessagesUnread] = useState(0);
+  const computedMessagesUnread =
+    view === 'messages' ? messagesUnread : dmThreads.filter((t) => t.unread > 0).length;
   const [collapsed, setCollapsed] = useState(false);
   const [drawer, setDrawer] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
   const onUnreadChange = useCallback((n: number) => setMessagesUnread(n), []);
+  const onConsumeInitialThread = useCallback(() => setInitialThreadId(null), []);
+
+  useEffect(() => {
+    const params = new URLSearchParams(searchStr);
+    const viewParam = params.get('view');
+    const threadParam = params.get('thread');
+    const channelParam = params.get('channel');
+
+    if (viewParam === 'messages') {
+      setView('messages');
+      if (threadParam) setInitialThreadId(threadParam);
+    } else if (channelParam) {
+      const matched = channelGroups.flatMap((g) => g.channels).find((c) => c.id === channelParam);
+      if (matched) {
+        setView('feed');
+        setChannel(matched);
+        setUnread((u) => ({ ...u, [matched.id]: 0 }));
+      }
+    }
+  }, [searchStr, channelGroups]);
+
+  useEffect(() => {
+    const handler = (event: Event) => {
+      const incomingChannelIds = (event as CustomEvent<string[]>).detail ?? [];
+      setUnread((prev) => {
+        const next = { ...prev };
+        for (const chId of incomingChannelIds) {
+          if (chId !== channel?.id) {
+            next[chId] = (next[chId] ?? 0) + 1;
+          }
+        }
+        return next;
+      });
+    };
+    window.addEventListener('svarakshiya:post-created', handler);
+    return () => window.removeEventListener('svarakshiya:post-created', handler);
+  }, [channel?.id]);
 
   const sidebarProps = {
     view,
     activeChannel: channel?.id ?? null,
     unread,
-    messagesUnread,
+    messagesUnread: computedMessagesUnread,
     onSelectFeed: () => {
       setView('feed');
       setChannel(null);
@@ -61,6 +111,10 @@ function CommunityPage() {
       setChannel(c);
       setUnread((u) => ({ ...u, [c.id]: 0 }));
       setDrawer(false);
+    },
+    onOpenCreatePost: () => {
+      setDrawer(false);
+      setCreateOpen(true);
     },
   };
 
@@ -94,11 +148,28 @@ function CommunityPage() {
           </button>
         </div>
         {view === 'messages' ? (
-          <Inbox onUnreadChange={onUnreadChange} />
+          <Inbox
+            onUnreadChange={onUnreadChange}
+            initialThreadId={initialThreadId}
+            onConsumeInitialThread={onConsumeInitialThread}
+          />
         ) : (
           <Feed channel={channel} onBack={() => setChannel(null)} />
         )}
       </main>
+
+      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+        <DialogContent className="w-[94vw] max-w-2xl rounded-xl p-5">
+          <DialogHeader>
+            <DialogTitle>Create Post</DialogTitle>
+          </DialogHeader>
+          <PostComposer
+            groups={channelGroups}
+            activeChannel={null}
+            onSuccess={() => setCreateOpen(false)}
+          />
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

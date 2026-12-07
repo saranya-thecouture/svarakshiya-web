@@ -3,6 +3,11 @@ import { Bell, BookOpen, ChevronDown, Menu, Users } from 'lucide-react';
 import { useState, type ComponentType } from 'react';
 import { isLovableMode } from '@/config/env';
 import { useAuthSession, useLogout } from '@/hooks/useAuth';
+import {
+  useMarkAllNotificationsRead,
+  useMarkNotificationRead,
+  useNotifications,
+} from '@/hooks/useNotifications';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import {
   DropdownMenu,
@@ -15,12 +20,6 @@ import {
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Brand } from './Brand';
 import { ThemeToggle } from './ThemeToggle';
-
-const ALERTS = [
-  'Zoom link for 10 Dec Kurti Masterclass will be sent to your registered email',
-  '5 Special Bonuses (₹6,995 value) unlock right after live attendance',
-  'New in Princess Cut & Katori Blouse Drafting: 4 armhole curve templates [Demo]',
-];
 
 type NavItem = {
   label: string;
@@ -65,11 +64,16 @@ function NavTabs({
 }
 
 export function SiteHeader() {
-  const [unread, setUnread] = useState(3);
+  const [notifOpen, setNotifOpen] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const navigate = useNavigate();
   const session = useAuthSession();
   const logout = useLogout();
+  const { data: notifData } = useNotifications();
+  const markRead = useMarkNotificationRead();
+  const markAllRead = useMarkAllNotificationsRead();
+  const unread = notifData.unreadCount;
+  const alerts = notifData.notifications;
 
   const user = session?.user;
   const displayName = user
@@ -122,7 +126,7 @@ export function SiteHeader() {
 
         <div className="flex shrink-0 items-center gap-2">
           <ThemeToggle />
-          <Popover onOpenChange={(o) => o && setUnread(0)}>
+          <Popover open={notifOpen} onOpenChange={setNotifOpen}>
             <PopoverTrigger asChild>
               <button
                 type="button"
@@ -132,25 +136,62 @@ export function SiteHeader() {
                 <Bell className="size-5" />
                 {unread > 0 && (
                   <span className="absolute right-0.5 top-0.5 flex size-4 items-center justify-center rounded-full bg-destructive text-[10px] font-bold text-destructive-foreground tabular-nums">
-                    {unread}
+                    {unread > 9 ? '9+' : unread}
                   </span>
                 )}
               </button>
             </PopoverTrigger>
             <PopoverContent align="end" className="w-80 p-0">
-              <div className="border-b border-border px-4 py-3 text-sm font-bold">
-                Notifications
-              </div>
-              <ul>
-                {ALERTS.map((a) => (
-                  <li
-                    key={a}
-                    className="flex gap-3 border-b border-dashed border-border px-4 py-3 text-sm last:border-0"
+              <div className="flex items-center justify-between border-b border-border px-4 py-3">
+                <span className="text-sm font-bold">Notifications</span>
+                {unread > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => markAllRead.mutate()}
+                    className="text-xs font-semibold text-brand hover:underline"
                   >
-                    <span className="mt-1.5 size-2 shrink-0 rounded-full bg-brand" />
-                    <span>{a}</span>
+                    Mark all read
+                  </button>
+                )}
+              </div>
+              <ul className="max-h-80 overflow-y-auto">
+                {alerts.length === 0 ? (
+                  <li className="px-4 py-6 text-center text-xs text-muted-foreground">
+                    You&apos;re all caught up!
                   </li>
-                ))}
+                ) : (
+                  alerts.map((a) => (
+                    <li key={a.id} className="border-b border-dashed border-border last:border-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!a.isRead) markRead.mutate(a.id);
+                          setNotifOpen(false);
+                          if (a.linkPath) {
+                            void navigate({ href: a.linkPath });
+                          }
+                        }}
+                        className="flex w-full gap-3 px-4 py-3 text-left text-sm transition hover:bg-surface-2"
+                      >
+                        <span
+                          className={`mt-1.5 size-2 shrink-0 rounded-full ${a.isRead ? 'bg-muted-foreground/30' : 'bg-brand'}`}
+                        />
+                        <span className="min-w-0 flex-1">
+                          <span
+                            className={`block text-xs ${a.isRead ? 'text-muted-foreground' : 'font-semibold text-foreground'}`}
+                          >
+                            {a.title}
+                          </span>
+                          {a.body && (
+                            <span className="mt-0.5 block truncate text-[11px] text-muted-foreground">
+                              {a.body}
+                            </span>
+                          )}
+                        </span>
+                      </button>
+                    </li>
+                  ))
+                )}
               </ul>
             </PopoverContent>
           </Popover>
