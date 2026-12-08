@@ -10,11 +10,15 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AdminRouteImport } from './routes/admin'
 import { Route as CommunityRouteImport } from './routes/community'
 import { Route as CoursesRouteImport } from './routes/courses'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as WorkshopsRouteImport } from './routes/workshops'
+import { Route as AdminIndexRouteImport } from './routes/admin.index'
+import { Route as AdminCommunityRouteImport } from './routes/admin.community'
+import { Route as AdminCoursesRouteImport } from './routes/admin.courses'
 import { Route as CoursesIndexRouteImport } from './routes/courses.index'
 import { Route as CoursesCourseIdRouteImport } from './routes/courses.$courseId'
 import { Route as CoursesCourseIdLearnRouteImport } from './routes/courses.$courseId_.learn'
@@ -22,6 +26,11 @@ import { Route as CoursesCourseIdLearnRouteImport } from './routes/courses.$cour
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CommunityRoute = CommunityRouteImport.update({
@@ -49,6 +58,21 @@ const WorkshopsRoute = WorkshopsRouteImport.update({
   path: '/workshops',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminCommunityRoute = AdminCommunityRouteImport.update({
+  id: '/community',
+  path: '/community',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminCoursesRoute = AdminCoursesRouteImport.update({
+  id: '/courses',
+  path: '/courses',
+  getParentRoute: () => AdminRoute,
+} as any)
 const CoursesIndexRoute = CoursesIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -67,12 +91,16 @@ const CoursesCourseIdLearnRoute = CoursesCourseIdLearnRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRouteWithChildren
   '/community': typeof CommunityRoute
   '/courses': typeof CoursesRouteWithChildren
   '/login': typeof LoginRoute
   '/signup': typeof SignupRoute
   '/workshops': typeof WorkshopsRoute
+  '/admin/community': typeof AdminCommunityRoute
+  '/admin/courses': typeof AdminCoursesRoute
   '/courses/$courseId': typeof CoursesCourseIdRoute
+  '/admin/': typeof AdminIndexRoute
   '/courses/': typeof CoursesIndexRoute
   '/courses/$courseId/learn': typeof CoursesCourseIdLearnRoute
 }
@@ -82,19 +110,26 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/signup': typeof SignupRoute
   '/workshops': typeof WorkshopsRoute
+  '/admin/community': typeof AdminCommunityRoute
+  '/admin/courses': typeof AdminCoursesRoute
   '/courses/$courseId': typeof CoursesCourseIdRoute
+  '/admin': typeof AdminIndexRoute
   '/courses': typeof CoursesIndexRoute
   '/courses/$courseId/learn': typeof CoursesCourseIdLearnRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/admin': typeof AdminRouteWithChildren
   '/community': typeof CommunityRoute
   '/courses': typeof CoursesRouteWithChildren
   '/login': typeof LoginRoute
   '/signup': typeof SignupRoute
   '/workshops': typeof WorkshopsRoute
+  '/admin/community': typeof AdminCommunityRoute
+  '/admin/courses': typeof AdminCoursesRoute
   '/courses/$courseId': typeof CoursesCourseIdRoute
+  '/admin/': typeof AdminIndexRoute
   '/courses/': typeof CoursesIndexRoute
   '/courses/$courseId_/learn': typeof CoursesCourseIdLearnRoute
 }
@@ -102,12 +137,16 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/admin'
     | '/community'
     | '/courses'
     | '/login'
     | '/signup'
     | '/workshops'
+    | '/admin/community'
+    | '/admin/courses'
     | '/courses/$courseId'
+    | '/admin/'
     | '/courses/'
     | '/courses/$courseId/learn'
   fileRoutesByTo: FileRoutesByTo
@@ -117,24 +156,32 @@ export interface FileRouteTypes {
     | '/login'
     | '/signup'
     | '/workshops'
+    | '/admin/community'
+    | '/admin/courses'
     | '/courses/$courseId'
+    | '/admin'
     | '/courses'
     | '/courses/$courseId/learn'
   id:
     | '__root__'
     | '/'
+    | '/admin'
     | '/community'
     | '/courses'
     | '/login'
     | '/signup'
     | '/workshops'
+    | '/admin/community'
+    | '/admin/courses'
     | '/courses/$courseId'
+    | '/admin/'
     | '/courses/'
     | '/courses/$courseId_/learn'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AdminRoute: typeof AdminRouteWithChildren
   CommunityRoute: typeof CommunityRoute
   CoursesRoute: typeof CoursesRouteWithChildren
   LoginRoute: typeof LoginRoute
@@ -149,6 +196,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/community': {
@@ -186,6 +240,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WorkshopsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/': {
+      id: '/admin/'
+      path: '/'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/community': {
+      id: '/admin/community'
+      path: '/community'
+      fullPath: '/admin/community'
+      preLoaderRoute: typeof AdminCommunityRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/courses': {
+      id: '/admin/courses'
+      path: '/courses'
+      fullPath: '/admin/courses'
+      preLoaderRoute: typeof AdminCoursesRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/courses/': {
       id: '/courses/'
       path: '/'
@@ -210,6 +285,20 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AdminRouteChildren {
+  AdminCommunityRoute: typeof AdminCommunityRoute
+  AdminCoursesRoute: typeof AdminCoursesRoute
+  AdminIndexRoute: typeof AdminIndexRoute
+}
+
+const AdminRouteChildren: AdminRouteChildren = {
+  AdminCommunityRoute: AdminCommunityRoute,
+  AdminCoursesRoute: AdminCoursesRoute,
+  AdminIndexRoute: AdminIndexRoute,
+}
+
+const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
+
 interface CoursesRouteChildren {
   CoursesCourseIdRoute: typeof CoursesCourseIdRoute
   CoursesIndexRoute: typeof CoursesIndexRoute
@@ -227,6 +316,7 @@ const CoursesRouteWithChildren =
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AdminRoute: AdminRouteWithChildren,
   CommunityRoute: CommunityRoute,
   CoursesRoute: CoursesRouteWithChildren,
   LoginRoute: LoginRoute,

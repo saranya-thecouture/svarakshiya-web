@@ -112,6 +112,7 @@ const PAGE_PERMISSIONS: Record<string, string> = {
 };
 
 function getRequiredPermission(pathname: string): string | undefined {
+  if (pathname === '/admin' || pathname.startsWith('/admin/')) return 'admin:access';
   if (pathname.startsWith('/courses/')) return 'courses:read';
   return PAGE_PERMISSIONS[pathname];
 }

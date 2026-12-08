@@ -1,0 +1,452 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { isLovableMode } from '@/config/env';
+import type { ThumbArt } from '@/data/courses';
+import { apiFetch } from '@/lib/api-client';
+import { useAuthSession } from '@/lib/auth-session';
+
+export interface AdminRole {
+  id: string;
+  slug: string;
+  name: string;
+  rank: number;
+}
+
+export interface AdminLesson {
+  id: string;
+  title: string;
+  description: string | null;
+  durationSeconds: number;
+  practicePrompt: string | null;
+  videoProviderId: string | null;
+  isFreePreview: boolean;
+  position: number;
+}
+
+export interface AdminModule {
+  id: string;
+  title: string;
+  description: string | null;
+  position: number;
+  lessons: AdminLesson[];
+}
+
+export interface AdminCourse {
+  id: string;
+  slug: string;
+  title: string;
+  description: string | null;
+  minRoleRank: number;
+  status: 'draft' | 'published' | 'archived';
+  metadata: {
+    structure?: string;
+    duration?: string;
+    program?: string;
+    cta?: string;
+    art?: ThumbArt;
+    badge?: string;
+    isNew?: boolean;
+    price?: string;
+    mentor?: string;
+  };
+  modules: AdminModule[];
+}
+
+export type PolicyMediaRule =
+  'none' | 'optional' | 'photo_only' | 'photo_required' | 'video_required' | 'media_required';
+
+export interface AdminPolicyConfig {
+  posting: {
+    allowLearnerPosts: boolean;
+    requireTitle: boolean;
+    requireDescription: boolean;
+    minDescriptionLength?: number;
+    mediaRule: PolicyMediaRule;
+    maxAttachments?: number;
+  };
+  reactions: {
+    allowLikes: boolean;
+    allowComments: boolean;
+    showLikeCount: boolean;
+    showCommentCount: boolean;
+  };
+}
+
+export interface AdminPolicy {
+  id: string;
+  slug: string;
+  name: string;
+  description: string;
+  policyType: string;
+  config: AdminPolicyConfig;
+}
+
+export interface AdminChannel {
+  id: string;
+  sectionId: string;
+  slug: string;
+  name: string;
+  description: string;
+  minRoleRank: number;
+  minWriteRoleRank: number;
+  position: number;
+  policyId: string | null;
+  policyName: string | null;
+}
+
+export interface AdminSection {
+  id: string;
+  slug: string;
+  name: string;
+  tag: string | null;
+  hasNew: boolean;
+  visibility: 'rank' | 'permission' | 'public';
+  minRoleRank: number;
+  position: number;
+  channels: AdminChannel[];
+}
+
+export function useAdminRoles() {
+  const session = useAuthSession();
+  const canAdmin = Boolean(session?.user.permissions?.includes('admin:access'));
+  return useQuery({
+    queryKey: ['admin-roles'],
+    enabled: !isLovableMode && !!session?.accessToken && canAdmin,
+    queryFn: () => apiFetch<{ roles: AdminRole[] }>('/api/v1/admin/roles'),
+  });
+}
+
+export function useAdminCourses() {
+  const session = useAuthSession();
+  const canAdmin = Boolean(session?.user.permissions?.includes('admin:access'));
+  return useQuery({
+    queryKey: ['admin-courses'],
+    enabled: !isLovableMode && !!session?.accessToken && canAdmin,
+    queryFn: () => apiFetch<{ courses: AdminCourse[] }>('/api/v1/admin/courses'),
+  });
+}
+
+export function useAdminCourseMutations() {
+  const qc = useQueryClient();
+  const invalidate = async () => {
+    await Promise.all([
+      qc.invalidateQueries({ queryKey: ['admin-courses'] }),
+      qc.invalidateQueries({ queryKey: ['courses'] }),
+      qc.invalidateQueries({ queryKey: ['course-detail'] }),
+    ]);
+  };
+
+  const createCourse = useMutation({
+    mutationFn: (body: {
+      title: string;
+      description?: string | null;
+      minRoleRank: number;
+      status: 'draft' | 'published' | 'archived';
+      metadata?: AdminCourse['metadata'];
+    }) =>
+      apiFetch('/api/v1/admin/courses', {
+        method: 'POST',
+        body: JSON.stringify(body),
+      }),
+    onSuccess: invalidate,
+  });
+
+  const updateCourse = useMutation({
+    mutationFn: ({
+      courseId,
+      ...body
+    }: {
+      courseId: string;
+      title?: string;
+      description?: string | null;
+      minRoleRank?: number;
+      status?: 'draft' | 'published' | 'archived';
+      metadata?: AdminCourse['metadata'];
+    }) =>
+      apiFetch(`/api/v1/admin/courses/${encodeURIComponent(courseId)}`, {
+        method: 'PATCH',
+        body: JSON.stringify(body),
+      }),
+    onSuccess: invalidate,
+  });
+
+  const deleteCourse = useMutation({
+    mutationFn: (courseId: string) =>
+      apiFetch(`/api/v1/admin/courses/${encodeURIComponent(courseId)}`, {
+        method: 'DELETE',
+      }),
+    onSuccess: invalidate,
+  });
+
+  const createModule = useMutation({
+    mutationFn: ({
+      courseId,
+      ...body
+    }: {
+      courseId: string;
+      title: string;
+      description?: string | null;
+    }) =>
+      apiFetch(`/api/v1/admin/courses/${encodeURIComponent(courseId)}/modules`, {
+        method: 'POST',
+        body: JSON.stringify(body),
+      }),
+    onSuccess: invalidate,
+  });
+
+  const updateModule = useMutation({
+    mutationFn: ({
+      moduleId,
+      ...body
+    }: {
+      moduleId: string;
+      title?: string;
+      description?: string | null;
+    }) =>
+      apiFetch(`/api/v1/admin/modules/${encodeURIComponent(moduleId)}`, {
+        method: 'PATCH',
+        body: JSON.stringify(body),
+      }),
+    onSuccess: invalidate,
+  });
+
+  const deleteModule = useMutation({
+    mutationFn: (moduleId: string) =>
+      apiFetch(`/api/v1/admin/modules/${encodeURIComponent(moduleId)}`, {
+        method: 'DELETE',
+      }),
+    onSuccess: invalidate,
+  });
+
+  const createLesson = useMutation({
+    mutationFn: ({
+      moduleId,
+      ...body
+    }: {
+      moduleId: string;
+      title: string;
+      description?: string | null;
+      durationSeconds?: number;
+      practicePrompt?: string | null;
+      isFreePreview?: boolean;
+    }) =>
+      apiFetch(`/api/v1/admin/modules/${encodeURIComponent(moduleId)}/lessons`, {
+        method: 'POST',
+        body: JSON.stringify(body),
+      }),
+    onSuccess: invalidate,
+  });
+
+  const updateLesson = useMutation({
+    mutationFn: ({
+      lessonId,
+      ...body
+    }: {
+      lessonId: string;
+      moduleId?: string;
+      title?: string;
+      description?: string | null;
+      durationSeconds?: number;
+      practicePrompt?: string | null;
+      isFreePreview?: boolean;
+    }) =>
+      apiFetch(`/api/v1/admin/lessons/${encodeURIComponent(lessonId)}`, {
+        method: 'PATCH',
+        body: JSON.stringify(body),
+      }),
+    onSuccess: invalidate,
+  });
+
+  const reorderModules = useMutation({
+    mutationFn: ({ courseId, moduleIds }: { courseId: string; moduleIds: string[] }) =>
+      apiFetch(`/api/v1/admin/courses/${encodeURIComponent(courseId)}/modules/reorder`, {
+        method: 'PATCH',
+        body: JSON.stringify({ moduleIds }),
+      }),
+    onSuccess: invalidate,
+  });
+
+  const reorderLessons = useMutation({
+    mutationFn: ({ moduleId, lessonIds }: { moduleId: string; lessonIds: string[] }) =>
+      apiFetch(`/api/v1/admin/modules/${encodeURIComponent(moduleId)}/lessons/reorder`, {
+        method: 'PATCH',
+        body: JSON.stringify({ lessonIds }),
+      }),
+    onSuccess: invalidate,
+  });
+
+  const deleteLesson = useMutation({
+    mutationFn: (lessonId: string) =>
+      apiFetch(`/api/v1/admin/lessons/${encodeURIComponent(lessonId)}`, {
+        method: 'DELETE',
+      }),
+    onSuccess: invalidate,
+  });
+
+  return {
+    createCourse,
+    updateCourse,
+    deleteCourse,
+    createModule,
+    updateModule,
+    deleteModule,
+    reorderModules,
+    createLesson,
+    updateLesson,
+    deleteLesson,
+    reorderLessons,
+  };
+}
+
+export function useAdminCommunity() {
+  const session = useAuthSession();
+  const canAdmin = Boolean(session?.user.permissions?.includes('admin:access'));
+  return useQuery({
+    queryKey: ['admin-community'],
+    enabled: !isLovableMode && !!session?.accessToken && canAdmin,
+    queryFn: () =>
+      apiFetch<{ sections: AdminSection[]; policies: AdminPolicy[] }>('/api/v1/admin/community'),
+  });
+}
+
+export function useAdminCommunityMutations() {
+  const qc = useQueryClient();
+  const invalidate = async () => {
+    await Promise.all([
+      qc.invalidateQueries({ queryKey: ['admin-community'] }),
+      qc.invalidateQueries({ queryKey: ['community-sections'] }),
+      qc.invalidateQueries({ queryKey: ['community-policies'] }),
+    ]);
+  };
+
+  const createSection = useMutation({
+    mutationFn: (body: {
+      name: string;
+      tag?: string | null;
+      hasNew?: boolean;
+      visibility?: 'rank' | 'permission' | 'public';
+      minRoleRank: number;
+    }) =>
+      apiFetch('/api/v1/admin/community/sections', {
+        method: 'POST',
+        body: JSON.stringify(body),
+      }),
+    onSuccess: invalidate,
+  });
+
+  const updateSection = useMutation({
+    mutationFn: ({
+      sectionId,
+      ...body
+    }: {
+      sectionId: string;
+      name?: string;
+      tag?: string | null;
+      hasNew?: boolean;
+      visibility?: 'rank' | 'permission' | 'public';
+      minRoleRank?: number;
+    }) =>
+      apiFetch(`/api/v1/admin/community/sections/${encodeURIComponent(sectionId)}`, {
+        method: 'PATCH',
+        body: JSON.stringify(body),
+      }),
+    onSuccess: invalidate,
+  });
+
+  const deleteSection = useMutation({
+    mutationFn: (sectionId: string) =>
+      apiFetch(`/api/v1/admin/community/sections/${encodeURIComponent(sectionId)}`, {
+        method: 'DELETE',
+      }),
+    onSuccess: invalidate,
+  });
+
+  const createChannel = useMutation({
+    mutationFn: (body: {
+      sectionId: string;
+      name: string;
+      description?: string;
+      policyId?: string | null;
+      minRoleRank: number;
+      minWriteRoleRank: number;
+    }) =>
+      apiFetch('/api/v1/admin/community/channels', {
+        method: 'POST',
+        body: JSON.stringify(body),
+      }),
+    onSuccess: invalidate,
+  });
+
+  const updateChannel = useMutation({
+    mutationFn: ({
+      channelId,
+      ...body
+    }: {
+      channelId: string;
+      sectionId?: string;
+      name?: string;
+      description?: string;
+      policyId?: string | null;
+      minRoleRank?: number;
+      minWriteRoleRank?: number;
+    }) =>
+      apiFetch(`/api/v1/admin/community/channels/${encodeURIComponent(channelId)}`, {
+        method: 'PATCH',
+        body: JSON.stringify(body),
+      }),
+    onSuccess: invalidate,
+  });
+
+  const deleteChannel = useMutation({
+    mutationFn: (channelId: string) =>
+      apiFetch(`/api/v1/admin/community/channels/${encodeURIComponent(channelId)}`, {
+        method: 'DELETE',
+      }),
+    onSuccess: invalidate,
+  });
+
+  const createPolicy = useMutation({
+    mutationFn: (body: { name: string; description?: string; config: AdminPolicyConfig }) =>
+      apiFetch('/api/v1/admin/community/policies', {
+        method: 'POST',
+        body: JSON.stringify(body),
+      }),
+    onSuccess: invalidate,
+  });
+
+  const updatePolicy = useMutation({
+    mutationFn: ({
+      policyId,
+      ...body
+    }: {
+      policyId: string;
+      name?: string;
+      description?: string;
+      config?: AdminPolicyConfig;
+    }) =>
+      apiFetch(`/api/v1/admin/community/policies/${encodeURIComponent(policyId)}`, {
+        method: 'PATCH',
+        body: JSON.stringify(body),
+      }),
+    onSuccess: invalidate,
+  });
+
+  const deletePolicy = useMutation({
+    mutationFn: (policyId: string) =>
+      apiFetch(`/api/v1/admin/community/policies/${encodeURIComponent(policyId)}`, {
+        method: 'DELETE',
+      }),
+    onSuccess: invalidate,
+  });
+
+  return {
+    createSection,
+    updateSection,
+    deleteSection,
+    createChannel,
+    updateChannel,
+    deleteChannel,
+    createPolicy,
+    updatePolicy,
+    deletePolicy,
+  };
+}

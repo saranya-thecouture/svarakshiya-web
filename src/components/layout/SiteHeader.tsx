@@ -1,5 +1,5 @@
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router';
-import { Bell, BookOpen, ChevronDown, Menu, Users } from 'lucide-react';
+import { Bell, BookOpen, ChevronDown, Menu, ShieldCheck, Users } from 'lucide-react';
 import { useState, type ComponentType } from 'react';
 import { isLovableMode } from '@/config/env';
 import { useAuthSession, useLogout } from '@/hooks/useAuth';
@@ -24,12 +24,14 @@ import { ThemeToggle } from './ThemeToggle';
 type NavItem = {
   label: string;
   icon: ComponentType<{ className?: string }>;
-  to: '/courses' | '/community';
+  to: '/courses' | '/community' | '/admin';
+  requiresAdmin?: boolean;
 };
 
 const NAV: NavItem[] = [
   { label: 'Courses', icon: BookOpen, to: '/courses' },
   { label: 'Community', icon: Users, to: '/community' },
+  { label: 'Admin', icon: ShieldCheck, to: '/admin', requiresAdmin: true },
 ];
 
 function NavTabs({
@@ -40,14 +42,20 @@ function NavTabs({
   onNavigate?: () => void;
 }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const session = useAuthSession();
+  const isAdmin = Boolean(session?.user.permissions?.includes('admin:access'));
+  const visibleNav = NAV.filter((item) => !item.requiresAdmin || isAdmin);
   const base = vertical
     ? 'flex w-full items-center gap-3 rounded-lg px-3 py-3 text-sm font-bold uppercase tracking-wide'
     : 'relative flex h-[68px] flex-col items-center justify-center gap-1 px-3 text-[11px] font-bold uppercase tracking-wide transition-colors';
   return (
     <nav aria-label="Main" className={vertical ? 'flex flex-col gap-1' : 'flex items-stretch'}>
-      {NAV.map((item) => {
+      {visibleNav.map((item) => {
         const Icon = item.icon;
-        const active = pathname === item.to;
+        const active =
+          item.to === '/admin'
+            ? pathname === '/admin' || pathname.startsWith('/admin/')
+            : pathname === item.to;
         const cls = `${base} ${active ? (vertical ? 'bg-tint text-brand' : 'text-brand') : 'text-muted-foreground hover:text-foreground'}`;
         return (
           <Link key={item.label} to={item.to} className={cls} onClick={onNavigate}>
