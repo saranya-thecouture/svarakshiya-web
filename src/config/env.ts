@@ -1,6 +1,7 @@
 export const env = {
   appEnv: (import.meta.env.ENV ?? 'api') as 'lovable' | 'local' | 'staging' | 'production' | 'api',
   apiUrl: import.meta.env.VITE_API_URL ?? 'http://localhost:4000',
+  googleClientId: (import.meta.env.VITE_GOOGLE_CLIENT_ID ?? '') as string,
 };
 
 const isLovableHost =

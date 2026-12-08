@@ -51,18 +51,15 @@ function LoginPage() {
     });
   };
 
-  const onGoogle = () => {
-    if (!isLovableMode) {
-      toast.error('Google sign-in is not set up yet.');
-      return;
-    }
+  const handleGoogleToken = (idToken: string) => {
     google.mutate(
-      { idToken: 'mock-google-id-token' },
+      { idToken },
       {
         onSuccess: () => {
           toast.success('Signed in with Google');
           void navigate({ to: '/courses' });
         },
+        onError: (err) => toast.error(err.message),
       },
     );
   };
@@ -81,7 +78,11 @@ function LoginPage() {
         </>
       }
     >
-      <GoogleButton onClick={onGoogle} loading={google.isPending} />
+      <GoogleButton
+        onCredential={handleGoogleToken}
+        onMockClick={() => handleGoogleToken('mock-google-id-token')}
+        loading={google.isPending}
+      />
       <AuthDivider />
       <form onSubmit={onSubmit} noValidate className="space-y-4">
         <AuthField
