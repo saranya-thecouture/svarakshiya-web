@@ -11,6 +11,13 @@ export interface AdminRole {
   rank: number;
 }
 
+export interface AdminResource {
+  id: string;
+  title: string;
+  fileName: string;
+  mimeType: string;
+}
+
 export interface AdminLesson {
   id: string;
   title: string;
@@ -20,6 +27,7 @@ export interface AdminLesson {
   videoProviderId: string | null;
   isFreePreview: boolean;
   position: number;
+  resources: AdminResource[];
 }
 
 export interface AdminModule {
@@ -48,6 +56,7 @@ export interface AdminCourse {
     price?: string;
     mentor?: string;
   };
+  resources: AdminResource[];
   modules: AdminModule[];
 }
 
@@ -228,6 +237,7 @@ export function useAdminCourseMutations() {
       durationSeconds?: number;
       practicePrompt?: string | null;
       isFreePreview?: boolean;
+      position?: number;
     }) =>
       apiFetch(`/api/v1/admin/modules/${encodeURIComponent(moduleId)}/lessons`, {
         method: 'POST',
@@ -248,6 +258,7 @@ export function useAdminCourseMutations() {
       durationSeconds?: number;
       practicePrompt?: string | null;
       isFreePreview?: boolean;
+      position?: number;
     }) =>
       apiFetch(`/api/v1/admin/lessons/${encodeURIComponent(lessonId)}`, {
         method: 'PATCH',
@@ -282,6 +293,59 @@ export function useAdminCourseMutations() {
     onSuccess: invalidate,
   });
 
+  const attachResource = useMutation({
+    mutationFn: async (input: {
+      targetType: 'course' | 'lesson';
+      targetId: string;
+      file: File;
+      title?: string;
+    }) => {
+      const mimeType = input.file.type || 'application/pdf';
+      const presign = await apiFetch<{ uploadUrl: string; objectKey: string; bucket: string }>(
+        '/api/v1/admin/resources/presign',
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            targetType: input.targetType,
+            targetId: input.targetId,
+            fileName: input.file.name,
+            mimeType,
+          }),
+        },
+      );
+      const putRes = await fetch(presign.uploadUrl, {
+        method: 'PUT',
+        headers: { 'Content-Type': mimeType },
+        body: input.file,
+      });
+      if (!putRes.ok) {
+        throw new Error(`Resource upload failed (${putRes.status})`);
+      }
+      return apiFetch<{ resource: AdminResource }>('/api/v1/admin/resources', {
+        method: 'POST',
+        body: JSON.stringify({
+          targetType: input.targetType,
+          targetId: input.targetId,
+          title: input.title?.trim() || input.file.name.replace(/\.[^.]+$/, ''),
+          bucket: presign.bucket,
+          objectKey: presign.objectKey,
+          fileName: input.file.name,
+          mimeType,
+          sizeBytes: input.file.size,
+        }),
+      });
+    },
+    onSuccess: invalidate,
+  });
+
+  const deleteResource = useMutation({
+    mutationFn: (resourceId: string) =>
+      apiFetch(`/api/v1/admin/resources/${encodeURIComponent(resourceId)}`, {
+        method: 'DELETE',
+      }),
+    onSuccess: invalidate,
+  });
+
   return {
     createCourse,
     updateCourse,
@@ -294,6 +358,8 @@ export function useAdminCourseMutations() {
     updateLesson,
     deleteLesson,
     reorderLessons,
+    attachResource,
+    deleteResource,
   };
 }
 
@@ -388,11 +454,33 @@ export function useAdminCommunityMutations() {
       policyId?: string | null;
       minRoleRank?: number;
       minWriteRoleRank?: number;
+      position?: number;
     }) =>
       apiFetch(`/api/v1/admin/community/channels/${encodeURIComponent(channelId)}`, {
         method: 'PATCH',
         body: JSON.stringify(body),
       }),
+    onSuccess: invalidate,
+  });
+
+  const reorderSections = useMutation({
+    mutationFn: (sectionIds: string[]) =>
+      apiFetch('/api/v1/admin/community/sections/reorder', {
+        method: 'PATCH',
+        body: JSON.stringify({ sectionIds }),
+      }),
+    onSuccess: invalidate,
+  });
+
+  const reorderChannels = useMutation({
+    mutationFn: ({ sectionId, channelIds }: { sectionId: string; channelIds: string[] }) =>
+      apiFetch(
+        `/api/v1/admin/community/sections/${encodeURIComponent(sectionId)}/channels/reorder`,
+        {
+          method: 'PATCH',
+          body: JSON.stringify({ channelIds }),
+        },
+      ),
     onSuccess: invalidate,
   });
 
@@ -442,9 +530,11 @@ export function useAdminCommunityMutations() {
     createSection,
     updateSection,
     deleteSection,
+    reorderSections,
     createChannel,
     updateChannel,
     deleteChannel,
+    reorderChannels,
     createPolicy,
     updatePolicy,
     deletePolicy,

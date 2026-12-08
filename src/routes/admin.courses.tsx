@@ -1,14 +1,16 @@
 import { createFileRoute } from '@tanstack/react-router';
 import {
-  ArrowDown,
-  ArrowUp,
   CheckCircle2,
+  FileText,
   Film,
   FolderPlus,
+  GripVertical,
+  Paperclip,
   Pencil,
   Plus,
   Trash2,
   Upload,
+  X,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -282,6 +284,29 @@ function CourseEditor({
   const [mentor, setMentor] = useState(course.metadata.mentor ?? '');
   const [price, setPrice] = useState(course.metadata.price ?? '');
   const [newModuleTitle, setNewModuleTitle] = useState('');
+  const courseResourceRef = useRef<HTMLInputElement>(null);
+  const [dragItem, setDragItem] = useState<
+    | { kind: 'module'; moduleId: string }
+    | { kind: 'lesson'; lessonId: string; fromModuleId: string }
+    | null
+  >(null);
+  const [dropTarget, setDropTarget] = useState<string | null>(null);
+
+  const handleAttachCourseResource = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      await mutations.attachResource.mutateAsync({
+        targetType: 'course',
+        targetId: course.id,
+        file,
+      });
+      toast.success(`Attached "${file.name}" to course`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to attach resource');
+    }
+  };
 
   const handleSaveCourse = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -427,12 +452,72 @@ function CourseEditor({
         </div>
       </form>
 
+      {/* Course Resources */}
+      <div className="space-y-3 rounded-xl border border-border bg-card p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-bold text-foreground">
+              Course Resources ({course.resources.length})
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              Shared PDFs or guides shown across all lessons in this course.
+            </p>
+          </div>
+          <>
+            <input
+              ref={courseResourceRef}
+              type="file"
+              accept="application/pdf,image/*,video/*"
+              onChange={handleAttachCourseResource}
+              className="hidden"
+            />
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={mutations.attachResource.isPending}
+              onClick={() => courseResourceRef.current?.click()}
+              className="gap-1.5 text-xs"
+            >
+              <Paperclip className="size-3.5" />
+              {mutations.attachResource.isPending ? 'Uploading...' : 'Attach Resource'}
+            </Button>
+          </>
+        </div>
+        {course.resources.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {course.resources.map((res) => (
+              <span
+                key={res.id}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface-2/60 px-2.5 py-1 text-xs text-foreground"
+              >
+                <FileText className="size-3.5 text-brand" />
+                <span className="max-w-[200px] truncate">{res.title}</span>
+                <button
+                  type="button"
+                  onClick={() => void mutations.deleteResource.mutateAsync(res.id)}
+                  className="text-muted-foreground hover:text-destructive"
+                  aria-label={`Remove ${res.title}`}
+                >
+                  <X className="size-3.5" />
+                </button>
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+
       {/* Modules & Lessons */}
       <div className="space-y-3 rounded-xl border border-border bg-card p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-base font-bold text-foreground">
-            Modules &amp; Lessons ({course.modules.length})
-          </h2>
+          <div>
+            <h2 className="text-base font-bold text-foreground">
+              Modules &amp; Lessons ({course.modules.length})
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              Drag modules to reorder, or drag lessons within or across modules.
+            </p>
+          </div>
           <form onSubmit={handleAddModule} className="flex gap-2">
             <Input
               value={newModuleTitle}
@@ -455,6 +540,14 @@ function CourseEditor({
               mod={mod}
               index={idx}
               allModules={course.modules}
+              dragItem={dragItem}
+              dropTarget={dropTarget}
+              onDragStart={setDragItem}
+              onDragEnd={() => {
+                setDragItem(null);
+                setDropTarget(null);
+              }}
+              onSetDropTarget={setDropTarget}
             />
           ))}
           {course.modules.length === 0 && (
@@ -468,16 +561,31 @@ function CourseEditor({
   );
 }
 
+type DragItem =
+  | { kind: 'module'; moduleId: string }
+  | { kind: 'lesson'; lessonId: string; fromModuleId: string }
+  | null;
+
 function ModuleCard({
   courseId,
   mod,
   index,
   allModules,
+  dragItem,
+  dropTarget,
+  onDragStart,
+  onDragEnd,
+  onSetDropTarget,
 }: {
   courseId: string;
   mod: AdminModule;
   index: number;
   allModules: AdminModule[];
+  dragItem: DragItem;
+  dropTarget: string | null;
+  onDragStart: (item: DragItem) => void;
+  onDragEnd: () => void;
+  onSetDropTarget: (id: string | null) => void;
 }) {
   const mutations = useAdminCourseMutations();
   const [editing, setEditing] = useState(false);
@@ -487,29 +595,74 @@ function ModuleCard({
   const [lessonDuration, setLessonDuration] = useState('0');
   const [lessonDesc, setLessonDesc] = useState('');
 
-  const handleMoveModule = async (direction: -1 | 1) => {
-    const targetIdx = index + direction;
-    if (targetIdx < 0 || targetIdx >= allModules.length) return;
-    const ids = allModules.map((m) => m.id);
-    const [moved] = ids.splice(index, 1);
-    ids.splice(targetIdx, 0, moved!);
-    try {
-      await mutations.reorderModules.mutateAsync({ courseId, moduleIds: ids });
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to reorder modules');
+  const handleDropOnModule = async (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    onSetDropTarget(null);
+    if (!dragItem) return;
+
+    if (dragItem.kind === 'module' && dragItem.moduleId !== mod.id) {
+      const fromIdx = allModules.findIndex((m) => m.id === dragItem.moduleId);
+      if (fromIdx === -1) return;
+      const ids = allModules.map((m) => m.id);
+      const [moved] = ids.splice(fromIdx, 1);
+      ids.splice(index, 0, moved!);
+      onDragEnd();
+      try {
+        await mutations.reorderModules.mutateAsync({ courseId, moduleIds: ids });
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : 'Failed to reorder modules');
+      }
+      return;
+    }
+
+    if (dragItem.kind === 'lesson' && dragItem.fromModuleId !== mod.id) {
+      const lessonId = dragItem.lessonId;
+      onDragEnd();
+      try {
+        await mutations.updateLesson.mutateAsync({ lessonId, moduleId: mod.id });
+        toast.success(`Moved lesson to "${mod.title}"`);
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : 'Failed to move lesson');
+      }
     }
   };
 
-  const handleMoveLesson = async (lessonIndex: number, direction: -1 | 1) => {
-    const targetIdx = lessonIndex + direction;
-    if (targetIdx < 0 || targetIdx >= mod.lessons.length) return;
-    const ids = mod.lessons.map((l) => l.id);
-    const [moved] = ids.splice(lessonIndex, 1);
-    ids.splice(targetIdx, 0, moved!);
+  const handleDropOnLesson = async (targetLessonIndex: number, e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    onSetDropTarget(null);
+    if (!dragItem || dragItem.kind !== 'lesson') return;
+
+    if (dragItem.fromModuleId === mod.id) {
+      const fromIdx = mod.lessons.findIndex((l) => l.id === dragItem.lessonId);
+      if (fromIdx === -1 || fromIdx === targetLessonIndex) {
+        onDragEnd();
+        return;
+      }
+      const ids = mod.lessons.map((l) => l.id);
+      const [moved] = ids.splice(fromIdx, 1);
+      ids.splice(targetLessonIndex, 0, moved!);
+      onDragEnd();
+      try {
+        await mutations.reorderLessons.mutateAsync({ moduleId: mod.id, lessonIds: ids });
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : 'Failed to reorder lessons');
+      }
+      return;
+    }
+
+    const lessonId = dragItem.lessonId;
+    onDragEnd();
     try {
-      await mutations.reorderLessons.mutateAsync({ moduleId: mod.id, lessonIds: ids });
+      await mutations.updateLesson.mutateAsync({
+        lessonId,
+        moduleId: mod.id,
+        position: targetLessonIndex,
+      });
+      toast.success(`Moved lesson to "${mod.title}"`);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to reorder lessons');
+      toast.error(err instanceof Error ? err.message : 'Failed to move lesson');
     }
   };
 
@@ -554,8 +707,31 @@ function ModuleCard({
     }
   };
 
+  const isModuleDropTarget = dropTarget === `mod:${mod.id}`;
+
   return (
-    <div className="rounded-xl border border-border bg-surface-2/40 p-4">
+    <div
+      draggable
+      onDragStart={(e) => {
+        e.stopPropagation();
+        onDragStart({ kind: 'module', moduleId: mod.id });
+      }}
+      onDragEnd={onDragEnd}
+      onDragOver={(e) => {
+        if (!dragItem) return;
+        e.preventDefault();
+        onSetDropTarget(`mod:${mod.id}`);
+      }}
+      onDragLeave={() => {
+        if (dropTarget === `mod:${mod.id}`) onSetDropTarget(null);
+      }}
+      onDrop={handleDropOnModule}
+      className={`rounded-xl border p-4 transition-all ${
+        isModuleDropTarget
+          ? 'border-brand bg-tint/40 ring-2 ring-brand'
+          : 'border-border bg-surface-2/40'
+      }`}
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         {editing ? (
           <div className="flex flex-1 items-center gap-2">
@@ -573,34 +749,13 @@ function ModuleCard({
           </div>
         ) : (
           <div className="flex items-center gap-2">
+            <GripVertical className="size-4 shrink-0 cursor-grab text-muted-foreground active:cursor-grabbing" />
             <span className="text-xs font-bold text-brand">M{index + 1}</span>
             <h3 className="text-sm font-bold text-foreground">{mod.title}</h3>
           </div>
         )}
 
         <div className="flex items-center gap-1">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="size-7"
-            disabled={index === 0 || mutations.reorderModules.isPending}
-            onClick={() => void handleMoveModule(-1)}
-            aria-label="Move module up"
-          >
-            <ArrowUp className="size-3.5" />
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="size-7"
-            disabled={index === allModules.length - 1 || mutations.reorderModules.isPending}
-            onClick={() => void handleMoveModule(1)}
-            aria-label="Move module down"
-          >
-            <ArrowDown className="size-3.5" />
-          </Button>
           <Button
             type="button"
             variant="outline"
@@ -680,12 +835,18 @@ function ModuleCard({
             allModules={allModules}
             lesson={lesson}
             index={lIdx}
-            totalLessons={mod.lessons.length}
-            onMove={(dir) => void handleMoveLesson(lIdx, dir)}
+            dragItem={dragItem}
+            isDropTarget={dropTarget === `les:${lesson.id}`}
+            onDragStart={onDragStart}
+            onDragEnd={onDragEnd}
+            onDragOver={() => onSetDropTarget(`les:${lesson.id}`)}
+            onDrop={(e) => void handleDropOnLesson(lIdx, e)}
           />
         ))}
         {mod.lessons.length === 0 && (
-          <li className="text-xs text-muted-foreground">No lessons in this module yet.</li>
+          <li className="text-xs text-muted-foreground">
+            No lessons yet — add one or drop a lesson here.
+          </li>
         )}
       </ul>
     </div>
@@ -698,23 +859,49 @@ function LessonRow({
   allModules,
   lesson,
   index,
-  totalLessons,
-  onMove,
+  dragItem,
+  isDropTarget,
+  onDragStart,
+  onDragEnd,
+  onDragOver,
+  onDrop,
 }: {
   courseId: string;
   currentModuleId: string;
   allModules: AdminModule[];
   lesson: AdminLesson;
   index: number;
-  totalLessons: number;
-  onMove: (direction: -1 | 1) => void;
+  dragItem: DragItem;
+  isDropTarget: boolean;
+  onDragStart: (item: DragItem) => void;
+  onDragEnd: () => void;
+  onDragOver: () => void;
+  onDrop: (e: React.DragEvent) => void;
 }) {
   const mutations = useAdminCourseMutations();
   const [uploadPct, setUploadPct] = useState<number | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const resourceRef = useRef<HTMLInputElement>(null);
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState(lesson.title);
   const [desc, setDesc] = useState(lesson.description ?? '');
+  const [targetModId, setTargetModId] = useState(currentModuleId);
+
+  const handleAttachLessonResource = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      await mutations.attachResource.mutateAsync({
+        targetType: 'lesson',
+        targetId: lesson.id,
+        file,
+      });
+      toast.success(`Attached "${file.name}" to "${lesson.title}"`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to attach resource');
+    }
+  };
 
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -742,6 +929,7 @@ function LessonRow({
     try {
       await mutations.updateLesson.mutateAsync({
         lessonId: lesson.id,
+        moduleId: targetModId !== currentModuleId ? targetModId : undefined,
         title: title.trim(),
         description: desc.trim() || null,
       });
@@ -763,7 +951,25 @@ function LessonRow({
   };
 
   return (
-    <li className="rounded-lg border border-border bg-card px-3 py-2.5">
+    <li
+      draggable
+      onDragStart={(e) => {
+        e.stopPropagation();
+        onDragStart({ kind: 'lesson', lessonId: lesson.id, fromModuleId: currentModuleId });
+      }}
+      onDragEnd={onDragEnd}
+      onDragOver={(e) => {
+        if (dragItem?.kind === 'lesson' && dragItem.lessonId !== lesson.id) {
+          e.preventDefault();
+          e.stopPropagation();
+          onDragOver();
+        }
+      }}
+      onDrop={onDrop}
+      className={`rounded-lg border px-3 py-2.5 transition-all ${
+        isDropTarget ? 'border-brand bg-tint/40 ring-2 ring-brand' : 'border-border bg-card'
+      }`}
+    >
       {editing ? (
         <div className="space-y-2">
           <Input value={title} onChange={(e) => setTitle(e.target.value)} className="h-8 text-xs" />
@@ -773,6 +979,20 @@ function LessonRow({
             placeholder="Description"
             className="h-8 text-xs"
           />
+          {allModules.length > 1 && (
+            <Select value={targetModId} onValueChange={setTargetModId}>
+              <SelectTrigger className="h-8 text-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {allModules.map((m, mIdx) => (
+                  <SelectItem key={m.id} value={m.id}>
+                    Module M{mIdx + 1}: {m.title}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
           <div className="flex justify-end gap-2">
             <Button type="button" variant="ghost" size="sm" onClick={() => setEditing(false)}>
               Cancel
@@ -783,121 +1003,114 @@ function LessonRow({
           </div>
         </div>
       ) : (
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <span className="text-xs font-semibold text-muted-foreground tabular-nums">
-              {String(index + 1).padStart(2, '0')}
-            </span>
-            <div className="min-w-0">
-              <div className="truncate text-xs font-semibold text-foreground">{lesson.title}</div>
-              <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
-                {lesson.videoProviderId ? (
-                  <span className="inline-flex items-center gap-1 text-success">
-                    <CheckCircle2 className="size-3" /> Video linked
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1">
-                    <Film className="size-3" /> No video
-                  </span>
-                )}
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2">
+              <GripVertical className="size-3.5 shrink-0 cursor-grab text-muted-foreground active:cursor-grabbing" />
+              <span className="text-xs font-semibold text-muted-foreground tabular-nums">
+                {String(index + 1).padStart(2, '0')}
+              </span>
+              <div className="min-w-0">
+                <div className="truncate text-xs font-semibold text-foreground">{lesson.title}</div>
+                <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
+                  {lesson.videoProviderId ? (
+                    <span className="inline-flex items-center gap-1 text-success">
+                      <CheckCircle2 className="size-3" /> Video linked
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1">
+                      <Film className="size-3" /> No video
+                    </span>
+                  )}
+                </div>
               </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1">
+              <input
+                ref={resourceRef}
+                type="file"
+                accept="application/pdf,image/*,video/*"
+                onChange={handleAttachLessonResource}
+                className="hidden"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={mutations.attachResource.isPending}
+                onClick={() => resourceRef.current?.click()}
+                className="h-7 gap-1 text-xs"
+              >
+                <Paperclip className="size-3" />
+                Resource
+              </Button>
+              <input
+                ref={fileRef}
+                type="file"
+                accept="video/*"
+                onChange={handleUpload}
+                className="hidden"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={uploadPct !== null}
+                onClick={() => fileRef.current?.click()}
+                className="h-7 gap-1 text-xs"
+              >
+                <Upload className="size-3" />
+                {uploadPct !== null
+                  ? `${uploadPct}%`
+                  : lesson.videoProviderId
+                    ? 'Replace Video'
+                    : 'Upload Video'}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="size-7"
+                onClick={() => setEditing(true)}
+                aria-label="Edit lesson"
+              >
+                <Pencil className="size-3.5" />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="size-7 text-destructive hover:text-destructive"
+                onClick={handleDelete}
+                aria-label="Delete lesson"
+              >
+                <Trash2 className="size-3.5" />
+              </Button>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1">
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="size-7"
-              disabled={index === 0 || mutations.reorderLessons.isPending}
-              onClick={() => onMove(-1)}
-              aria-label="Move lesson up"
-            >
-              <ArrowUp className="size-3.5" />
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="size-7"
-              disabled={index === totalLessons - 1 || mutations.reorderLessons.isPending}
-              onClick={() => onMove(1)}
-              aria-label="Move lesson down"
-            >
-              <ArrowDown className="size-3.5" />
-            </Button>
-            {allModules.length > 1 && (
-              <Select
-                value={currentModuleId}
-                onValueChange={async (targetModuleId) => {
-                  if (targetModuleId === currentModuleId) return;
-                  try {
-                    await mutations.updateLesson.mutateAsync({
-                      lessonId: lesson.id,
-                      moduleId: targetModuleId,
-                    });
-                    toast.success('Lesson moved to another module');
-                  } catch (err) {
-                    toast.error(err instanceof Error ? err.message : 'Failed to move lesson');
-                  }
-                }}
-              >
-                <SelectTrigger className="h-7 w-36 text-[11px]" aria-label="Move lesson to module">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {allModules.map((m, mIdx) => (
-                    <SelectItem key={m.id} value={m.id}>
-                      M{mIdx + 1}: {m.title}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
-            <input
-              ref={fileRef}
-              type="file"
-              accept="video/*"
-              onChange={handleUpload}
-              className="hidden"
-            />
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={uploadPct !== null}
-              onClick={() => fileRef.current?.click()}
-              className="h-7 gap-1 text-xs"
-            >
-              <Upload className="size-3" />
-              {uploadPct !== null
-                ? `${uploadPct}%`
-                : lesson.videoProviderId
-                  ? 'Replace Video'
-                  : 'Upload Video'}
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="size-7"
-              onClick={() => setEditing(true)}
-              aria-label="Edit lesson"
-            >
-              <Pencil className="size-3.5" />
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="size-7 text-destructive hover:text-destructive"
-              onClick={handleDelete}
-              aria-label="Delete lesson"
-            >
-              <Trash2 className="size-3.5" />
-            </Button>
-          </div>
+          {lesson.resources.length > 0 && (
+            <div className="flex flex-wrap gap-1.5 pl-6">
+              {lesson.resources.map((res) => (
+                <span
+                  key={res.id}
+                  className="inline-flex items-center gap-1 rounded border border-border bg-surface-2/60 px-2 py-0.5 text-[11px] text-foreground"
+                >
+                  <FileText className="size-3 text-brand" />
+                  <span className="max-w-[160px] truncate">{res.title}</span>
+                  <button
+                    type="button"
+                    onClick={() => void mutations.deleteResource.mutateAsync(res.id)}
+                    className="text-muted-foreground hover:text-destructive"
+                    aria-label={`Remove ${res.title}`}
+                  >
+                    <X className="size-3" />
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </li>

@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { FolderPlus, Hash, Pencil, Plus, Shield, Trash2 } from 'lucide-react';
+import { FolderPlus, GripVertical, Hash, Pencil, Plus, Shield, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
@@ -73,6 +73,12 @@ function AdminCommunityPage() {
   const [polName, setPolName] = useState('');
   const [polDesc, setPolDesc] = useState('');
   const [polConfig, setPolConfig] = useState<AdminPolicyConfig>(DEFAULT_POLICY_CONFIG);
+  const [dragItem, setDragItem] = useState<
+    | { kind: 'section'; sectionId: string }
+    | { kind: 'channel'; channelId: string; fromSectionId: string }
+    | null
+  >(null);
+  const [dropTarget, setDropTarget] = useState<string | null>(null);
 
   const handleCreateSection = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -197,8 +203,23 @@ function AdminCommunityPage() {
         )}
 
         <div className="space-y-4">
-          {sections.map((section) => (
-            <SectionCard key={section.id} section={section} policies={policies} roles={roles} />
+          {sections.map((section, sIdx) => (
+            <SectionCard
+              key={section.id}
+              section={section}
+              index={sIdx}
+              allSections={sections}
+              policies={policies}
+              roles={roles}
+              dragItem={dragItem}
+              dropTarget={dropTarget}
+              onDragStart={setDragItem}
+              onDragEnd={() => {
+                setDragItem(null);
+                setDropTarget(null);
+              }}
+              onSetDropTarget={setDropTarget}
+            />
           ))}
           {sections.length === 0 && (
             <p className="rounded-xl border border-dashed border-border p-8 text-center text-xs text-muted-foreground">
@@ -278,14 +299,33 @@ function AdminCommunityPage() {
   );
 }
 
+type CommunityDragItem =
+  | { kind: 'section'; sectionId: string }
+  | { kind: 'channel'; channelId: string; fromSectionId: string }
+  | null;
+
 function SectionCard({
   section,
+  index,
+  allSections,
   policies,
   roles,
+  dragItem,
+  dropTarget,
+  onDragStart,
+  onDragEnd,
+  onSetDropTarget,
 }: {
   section: AdminSection;
+  index: number;
+  allSections: AdminSection[];
   policies: AdminPolicy[];
   roles: AdminRole[];
+  dragItem: CommunityDragItem;
+  dropTarget: string | null;
+  onDragStart: (item: CommunityDragItem) => void;
+  onDragEnd: () => void;
+  onSetDropTarget: (id: string | null) => void;
 }) {
   const mutations = useAdminCommunityMutations();
   const [editing, setEditing] = useState(false);
@@ -345,8 +385,100 @@ function SectionCard({
     }
   };
 
+  const handleDropOnSection = async (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    onSetDropTarget(null);
+    if (!dragItem) return;
+
+    if (dragItem.kind === 'section' && dragItem.sectionId !== section.id) {
+      const fromIdx = allSections.findIndex((s) => s.id === dragItem.sectionId);
+      if (fromIdx === -1) return;
+      const ids = allSections.map((s) => s.id);
+      const [moved] = ids.splice(fromIdx, 1);
+      ids.splice(index, 0, moved!);
+      onDragEnd();
+      try {
+        await mutations.reorderSections.mutateAsync(ids);
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : 'Failed to reorder sections');
+      }
+      return;
+    }
+
+    if (dragItem.kind === 'channel' && dragItem.fromSectionId !== section.id) {
+      const channelId = dragItem.channelId;
+      onDragEnd();
+      try {
+        await mutations.updateChannel.mutateAsync({ channelId, sectionId: section.id });
+        toast.success(`Moved channel to "${section.name}"`);
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : 'Failed to move channel');
+      }
+    }
+  };
+
+  const handleDropOnChannel = async (targetIdx: number, e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    onSetDropTarget(null);
+    if (!dragItem || dragItem.kind !== 'channel') return;
+
+    if (dragItem.fromSectionId === section.id) {
+      const fromIdx = section.channels.findIndex((c) => c.id === dragItem.channelId);
+      if (fromIdx === -1 || fromIdx === targetIdx) {
+        onDragEnd();
+        return;
+      }
+      const ids = section.channels.map((c) => c.id);
+      const [moved] = ids.splice(fromIdx, 1);
+      ids.splice(targetIdx, 0, moved!);
+      onDragEnd();
+      try {
+        await mutations.reorderChannels.mutateAsync({ sectionId: section.id, channelIds: ids });
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : 'Failed to reorder channels');
+      }
+      return;
+    }
+
+    const channelId = dragItem.channelId;
+    onDragEnd();
+    try {
+      await mutations.updateChannel.mutateAsync({
+        channelId,
+        sectionId: section.id,
+        position: targetIdx,
+      });
+      toast.success(`Moved channel to "${section.name}"`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to move channel');
+    }
+  };
+
+  const isSectionDropTarget = dropTarget === `sec:${section.id}`;
+
   return (
-    <div className="rounded-xl border border-border bg-card p-4">
+    <div
+      draggable
+      onDragStart={(e) => {
+        e.stopPropagation();
+        onDragStart({ kind: 'section', sectionId: section.id });
+      }}
+      onDragEnd={onDragEnd}
+      onDragOver={(e) => {
+        if (!dragItem) return;
+        e.preventDefault();
+        onSetDropTarget(`sec:${section.id}`);
+      }}
+      onDragLeave={() => {
+        if (dropTarget === `sec:${section.id}`) onSetDropTarget(null);
+      }}
+      onDrop={handleDropOnSection}
+      className={`rounded-xl border p-4 transition-all ${
+        isSectionDropTarget ? 'border-brand bg-tint/40 ring-2 ring-brand' : 'border-border bg-card'
+      }`}
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         {editing ? (
           <div className="flex flex-1 flex-wrap items-center gap-2">
@@ -376,6 +508,7 @@ function SectionCard({
           </div>
         ) : (
           <div className="flex items-center gap-2">
+            <GripVertical className="size-4 shrink-0 cursor-grab text-muted-foreground active:cursor-grabbing" />
             <h3 className="text-sm font-bold text-foreground">{section.name}</h3>
             {section.tag && <Badge variant="secondary">{section.tag}</Badge>}
             <span className="text-[11px] text-muted-foreground">
@@ -493,11 +626,25 @@ function SectionCard({
       )}
 
       <ul className="mt-3 space-y-2">
-        {section.channels.map((ch) => (
-          <ChannelRow key={ch.id} channel={ch} policies={policies} roles={roles} />
+        {section.channels.map((ch, cIdx) => (
+          <ChannelRow
+            key={ch.id}
+            channel={ch}
+            sectionId={section.id}
+            policies={policies}
+            roles={roles}
+            dragItem={dragItem}
+            isDropTarget={dropTarget === `ch:${ch.id}`}
+            onDragStart={onDragStart}
+            onDragEnd={onDragEnd}
+            onDragOver={() => onSetDropTarget(`ch:${ch.id}`)}
+            onDrop={(e) => void handleDropOnChannel(cIdx, e)}
+          />
         ))}
         {section.channels.length === 0 && (
-          <li className="text-xs text-muted-foreground">No channels in this section.</li>
+          <li className="text-xs text-muted-foreground">
+            No channels in this section — add one or drop a channel here.
+          </li>
         )}
       </ul>
     </div>
@@ -506,12 +653,26 @@ function SectionCard({
 
 function ChannelRow({
   channel,
+  sectionId,
   policies,
   roles,
+  dragItem,
+  isDropTarget,
+  onDragStart,
+  onDragEnd,
+  onDragOver,
+  onDrop,
 }: {
   channel: AdminChannel;
+  sectionId: string;
   policies: AdminPolicy[];
   roles: AdminRole[];
+  dragItem: CommunityDragItem;
+  isDropTarget: boolean;
+  onDragStart: (item: CommunityDragItem) => void;
+  onDragEnd: () => void;
+  onDragOver: () => void;
+  onDrop: (e: React.DragEvent) => void;
 }) {
   const mutations = useAdminCommunityMutations();
   const [editing, setEditing] = useState(false);
@@ -550,7 +711,25 @@ function ChannelRow({
   };
 
   return (
-    <li className="rounded-lg border border-border bg-surface-2/30 px-3 py-2.5">
+    <li
+      draggable
+      onDragStart={(e) => {
+        e.stopPropagation();
+        onDragStart({ kind: 'channel', channelId: channel.id, fromSectionId: sectionId });
+      }}
+      onDragEnd={onDragEnd}
+      onDragOver={(e) => {
+        if (dragItem?.kind === 'channel' && dragItem.channelId !== channel.id) {
+          e.preventDefault();
+          e.stopPropagation();
+          onDragOver();
+        }
+      }}
+      onDrop={onDrop}
+      className={`rounded-lg border px-3 py-2.5 transition-all ${
+        isDropTarget ? 'border-brand bg-tint/40 ring-2 ring-brand' : 'border-border bg-surface-2/30'
+      }`}
+    >
       {editing ? (
         <div className="space-y-2">
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -612,21 +791,24 @@ function ChannelRow({
         </div>
       ) : (
         <div className="flex items-center justify-between gap-2">
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5">
-              <Hash className="size-3.5 text-brand" />
-              <span className="truncate text-xs font-bold text-foreground">{channel.name}</span>
-              {channel.policyName && (
-                <Badge variant="outline" className="text-[10px]">
-                  <Shield className="mr-1 size-2.5" />
-                  {channel.policyName}
-                </Badge>
-              )}
+          <div className="flex min-w-0 items-center gap-2">
+            <GripVertical className="size-3.5 shrink-0 cursor-grab text-muted-foreground active:cursor-grabbing" />
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <Hash className="size-3.5 text-brand" />
+                <span className="truncate text-xs font-bold text-foreground">{channel.name}</span>
+                {channel.policyName && (
+                  <Badge variant="outline" className="text-[10px]">
+                    <Shield className="mr-1 size-2.5" />
+                    {channel.policyName}
+                  </Badge>
+                )}
+              </div>
+              <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
+                Read ≥ {channel.minRoleRank} • Write ≥ {channel.minWriteRoleRank}
+                {channel.description ? ` • ${channel.description}` : ''}
+              </p>
             </div>
-            <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
-              Read ≥ {channel.minRoleRank} • Write ≥ {channel.minWriteRoleRank}
-              {channel.description ? ` • ${channel.description}` : ''}
-            </p>
           </div>
 
           <div className="flex items-center gap-1">
