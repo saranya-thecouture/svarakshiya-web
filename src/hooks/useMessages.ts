@@ -19,6 +19,7 @@ export interface ApiDirectMessage {
   from: 'me' | 'them';
   senderId: string;
   senderName: string;
+  isSupport?: boolean;
   text: string;
   time: string;
   createdAt: string;
@@ -90,6 +91,25 @@ export function useCreateThread() {
       const json = await apiFetch<{ thread: Thread }>('/api/v1/messages/threads', {
         method: 'POST',
         body: JSON.stringify({ recipientId }),
+      });
+      return json.thread;
+    },
+    onSuccess: (thread) => {
+      queryClient.setQueryData<Thread[]>(['dm-threads', session?.user.id ?? 'anon'], (prev = []) =>
+        prev.some((t) => t.id === thread.id) ? prev : [thread, ...prev],
+      );
+    },
+  });
+}
+
+export function useOpenSupportThread() {
+  const session = useAuthSession();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (): Promise<Thread> => {
+      const json = await apiFetch<{ thread: Thread }>('/api/v1/messages/support', {
+        method: 'POST',
       });
       return json.thread;
     },

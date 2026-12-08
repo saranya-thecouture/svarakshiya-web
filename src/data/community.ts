@@ -249,6 +249,8 @@ export interface Message {
   id: string;
   from: 'me' | 'them';
   author?: string;
+  senderName?: string;
+  isSupport?: boolean;
   text: string;
   time: string;
 }
