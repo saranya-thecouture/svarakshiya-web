@@ -1,5 +1,5 @@
 import { Loader2 } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { env, isLovableMode } from '@/config/env';
 
@@ -12,6 +12,7 @@ interface GoogleAccountsId {
     client_id: string;
     callback: (response: GoogleCredentialResponse) => void;
   }) => void;
+  prompt?: () => void;
   renderButton: (
     parent: HTMLElement,
     options: {
@@ -78,12 +79,14 @@ export function GoogleButton({
   const gsiRef = useRef<HTMLDivElement>(null);
   const onCredentialRef = useRef(onCredential);
   onCredentialRef.current = onCredential;
+  const [gsiReady, setGsiReady] = useState(false);
 
   const useRealGoogle = !isLovableMode && Boolean(env.googleClientId);
 
   useEffect(() => {
     if (!useRealGoogle) return;
     let cancelled = false;
+    setGsiReady(false);
 
     void loadGoogleGsiScript()
       .then(() => {
@@ -99,13 +102,15 @@ export function GoogleButton({
           },
         });
         gsiRef.current.innerHTML = '';
+        const width = Math.min(wrapperRef.current?.offsetWidth || 380, 400);
         window.google.accounts.id.renderButton(gsiRef.current, {
           theme: 'outline',
           size: 'large',
           text: 'continue_with',
           shape: 'rectangular',
-          width: wrapperRef.current?.offsetWidth || 380,
+          width,
         });
+        setGsiReady(true);
       })
       .catch(() => {
         // Fallback button handles click if script fails to load
@@ -127,7 +132,9 @@ export function GoogleButton({
           }
           if (!env.googleClientId) {
             toast.error('Google sign-in is not configured (missing VITE_GOOGLE_CLIENT_ID).');
+            return;
           }
+          window.google?.accounts?.id?.prompt?.();
         }}
         disabled={loading}
         className="inline-flex h-11 w-full items-center justify-center gap-2.5 rounded-lg border border-google-border bg-google px-3 text-sm font-medium text-google-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
@@ -156,8 +163,11 @@ export function GoogleButton({
         )}
         Continue with Google
       </button>
-      {useRealGoogle && !loading && (
-        <div ref={gsiRef} className="absolute inset-0 flex items-center justify-center opacity-0" />
+      {useRealGoogle && (
+        <div
+          ref={gsiRef}
+          className={`absolute inset-0 z-10 flex scale-[1.15] items-center justify-center opacity-[0.001] ${loading || !gsiReady ? 'pointer-events-none' : 'pointer-events-auto'}`}
+        />
       )}
     </div>
   );
