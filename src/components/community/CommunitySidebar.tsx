@@ -4,6 +4,7 @@ import {
   ChevronRight,
   Compass,
   Hash,
+  Headset,
   Lock,
   MessageSquare,
   Plus,
@@ -15,17 +16,19 @@ import type { Channel } from '@/data/community';
 import { useChannelGroups } from '@/hooks/useCommunity';
 import { useUI } from '@/components/layout/ui-context';
 
-export type CommunityView = 'feed' | 'messages';
+export type CommunityView = 'feed' | 'messages' | 'support';
 
 interface Props {
   view: CommunityView;
   activeChannel: string | null;
   unread: Record<string, number>;
   messagesUnread: number;
+  supportUnread: number;
   collapsed: boolean;
   onToggleCollapsed?: () => void;
   onSelectFeed: () => void;
   onSelectMessages: () => void;
+  onSelectSupport: () => void;
   onSelectChannel: (c: Channel) => void;
   onOpenCreatePost?: () => void;
 }
@@ -179,6 +182,23 @@ export function CommunitySidebar(p: Props) {
           );
         })}
       </div>
+
+      <button
+        type="button"
+        onClick={p.onSelectSupport}
+        className={`relative flex w-full items-center gap-3 border-t border-border py-3.5 text-sm transition-colors ${p.view === 'support' ? 'bg-tint font-bold text-brand' : 'font-medium text-foreground hover:bg-surface-2'} ${c ? 'justify-center px-0' : 'px-6'}`}
+        title="Support"
+      >
+        <Headset className="size-[18px] shrink-0" />
+        {!c && <span className="flex-1 text-left">Support</span>}
+        {p.supportUnread > 0 && (
+          <span
+            className={`flex size-5 items-center justify-center rounded-full bg-destructive text-[10px] font-bold text-destructive-foreground tabular-nums ${c ? 'absolute right-1 top-1.5 size-4' : ''}`}
+          >
+            {p.supportUnread}
+          </span>
+        )}
+      </button>
     </div>
   );
 }

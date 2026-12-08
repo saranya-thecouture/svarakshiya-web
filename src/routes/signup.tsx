@@ -99,18 +99,15 @@ function SignupPage() {
     );
   };
 
-  const onGoogle = () => {
-    if (!isLovableMode) {
-      toast.error('Google sign-in is not set up yet.');
-      return;
-    }
+  const handleGoogleToken = (idToken: string) => {
     google.mutate(
-      { idToken: 'mock-google-id-token' },
+      { idToken },
       {
         onSuccess: () => {
           toast.success('Signed up with Google');
           void navigate({ to: '/courses' });
         },
+        onError: (err) => toast.error(err.message),
       },
     );
   };
@@ -129,7 +126,11 @@ function SignupPage() {
         </>
       }
     >
-      <GoogleButton onClick={onGoogle} loading={google.isPending} />
+      <GoogleButton
+        onCredential={handleGoogleToken}
+        onMockClick={() => handleGoogleToken('mock-google-id-token')}
+        loading={google.isPending}
+      />
       <AuthDivider compact />
       <form onSubmit={onSubmit} noValidate className="space-y-3">
         <div className="grid gap-3 sm:grid-cols-2">

@@ -38,3 +38,18 @@ export function ThemeToggle() {
     </button>
   );
 }
+
+export function ThemeIconButton() {
+  const { theme, setTheme } = useTheme();
+  const dark = theme === 'dark';
+  return (
+    <button
+      type="button"
+      aria-label="Toggle color theme"
+      onClick={() => setTheme(dark ? 'light' : 'dark')}
+      className="flex size-9 items-center justify-center rounded-full border border-border bg-card text-brand shadow-xs transition-colors hover:bg-surface-2"
+    >
+      {dark ? <Moon className="size-4" /> : <Sun className="size-4" />}
+    </button>
+  );
+}

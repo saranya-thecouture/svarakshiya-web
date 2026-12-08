@@ -7,8 +7,6 @@ interface UIState {
   upgradeItem: string | null;
   openDialog: (kind: Exclude<DialogKind, null>, item?: string) => void;
   closeDialog: () => void;
-  supportOpen: boolean;
-  setSupportOpen: (open: boolean) => void;
 }
 
 const UIContext = createContext<UIState | null>(null);
@@ -16,7 +14,6 @@ const UIContext = createContext<UIState | null>(null);
 export function UIProvider({ children }: { children: ReactNode }) {
   const [dialog, setDialog] = useState<DialogKind>(null);
   const [upgradeItem, setUpgradeItem] = useState<string | null>(null);
-  const [supportOpen, setSupportOpen] = useState(false);
   return (
     <UIContext.Provider
       value={{
@@ -27,8 +24,6 @@ export function UIProvider({ children }: { children: ReactNode }) {
           setDialog(kind);
         },
         closeDialog: () => setDialog(null),
-        supportOpen,
-        setSupportOpen,
       }}
     >
       {children}

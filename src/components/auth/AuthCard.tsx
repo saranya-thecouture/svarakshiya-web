@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import { Ruler, Scissors, Users } from 'lucide-react';
 import { Emblem } from '@/components/layout/Brand';
+import { ThemeIconButton } from '@/components/layout/ThemeToggle';
 
 const ATELIER_HIGHLIGHTS = [
   {
@@ -24,6 +25,9 @@ const ATELIER_HIGHLIGHTS = [
 export function AuthShell({ children }: { children: ReactNode }) {
   return (
     <main className="drafting-grid relative flex min-h-screen flex-col items-center justify-center bg-background px-4 py-6 sm:py-8">
+      <div className="absolute right-4 top-4 sm:right-6 sm:top-6">
+        <ThemeIconButton />
+      </div>
       {children}
       <p className="mt-6 text-center text-xs text-muted-foreground">
         © 2026 Svarakshiya Fashion Academy. All rights reserved.
