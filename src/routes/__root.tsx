@@ -11,7 +11,6 @@ import {
 import { AuthSplitFrame } from '@/components/auth/AuthCard';
 import { CourseDialogs } from '@/components/courses/CourseDialogs';
 import { SiteHeader } from '@/components/layout/SiteHeader';
-import { SupportButton } from '@/components/layout/SupportButton';
 import { UIProvider } from '@/components/layout/ui-context';
 import { Toaster } from '@/components/ui/sonner';
 import { isLovableMode } from '@/config/env';
@@ -141,7 +140,6 @@ function ProtectedLayout({ pathname }: { pathname: string }) {
       {!isPlayerRoute && <SiteHeader />}
       {isAuthorized ? <Outlet /> : <UnauthorizedComponent />}
       {!isPlayerRoute && <CourseDialogs />}
-      <SupportButton />
     </div>
   );
 }
