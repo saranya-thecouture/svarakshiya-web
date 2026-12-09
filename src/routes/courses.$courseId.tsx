@@ -5,14 +5,16 @@ import {
   ChevronDown,
   ChevronRight,
   Circle,
+  Download,
   FileText,
   PlayCircle,
 } from 'lucide-react';
 import { useState } from 'react';
+import { toast } from 'sonner';
 import { CourseThumb } from '@/components/courses/CourseThumb';
 import { SiteFooter } from '@/components/layout/SiteFooter';
 import { Button } from '@/components/ui/button';
-import { useCourseDetail } from '@/hooks/useCourses';
+import { fetchAttachmentSignedUrl, useCourseDetail } from '@/hooks/useCourses';
 
 export const Route = createFileRoute('/courses/$courseId')({
   head: () => ({ meta: [{ title: 'Course Overview — Svarakshiya Fashion Academy' }] }),
@@ -55,6 +57,19 @@ function CourseDetailPage() {
       params: { courseId: course.id },
       search: lessonId ? { lesson: lessonId } : {},
     });
+  };
+
+  const handleOpenResource = async (attachmentId: string) => {
+    try {
+      const url = await fetchAttachmentSignedUrl(attachmentId);
+      if (url === '#') {
+        toast.info('Resource preview [Lovable Mock]');
+        return;
+      }
+      window.open(url, '_blank', 'noopener,noreferrer');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to open resource');
+    }
   };
 
   return (
@@ -108,6 +123,51 @@ function CourseDetailPage() {
             </div>
           </div>
         </section>
+
+        {/* Description Card */}
+        <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+          <h2 className="text-lg font-bold text-foreground">Description</h2>
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+            {course.description ?? 'No description provided for this course yet.'}
+          </p>
+        </section>
+
+        {/* Course Resources */}
+        {course.resources.length > 0 && (
+          <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+            <h2 className="text-lg font-bold text-foreground">Course Resources</h2>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Shared guides and downloads available across every lesson in this course.
+            </p>
+            <ul className="mt-4 space-y-2.5">
+              {course.resources.map((res) => (
+                <li
+                  key={res.id}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-border bg-background/50 px-4 py-3"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <FileText className="size-4 shrink-0 text-brand" />
+                    <div className="min-w-0">
+                      <div className="truncate text-sm font-semibold text-foreground">
+                        {res.title}
+                      </div>
+                      <div className="truncate text-xs text-muted-foreground">{res.fileName}</div>
+                    </div>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void handleOpenResource(res.id)}
+                  >
+                    <Download className="mr-1.5 size-3.5" />
+                    Open
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         {/* Contents / Modules & Lessons */}
         <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
@@ -185,14 +245,6 @@ function CourseDetailPage() {
               );
             })}
           </div>
-        </section>
-
-        {/* Description Card */}
-        <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
-          <h2 className="text-lg font-bold text-foreground">Description</h2>
-          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-            {course.description ?? 'No description provided for this course yet.'}
-          </p>
         </section>
       </main>
       <SiteFooter />
