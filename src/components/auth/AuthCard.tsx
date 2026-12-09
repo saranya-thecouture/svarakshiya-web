@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import { Ruler, Scissors, Users } from 'lucide-react';
-import { Emblem } from '@/components/layout/Brand';
+import { Brand } from '@/components/layout/Brand';
 import { ThemeIconButton } from '@/components/layout/ThemeToggle';
 
 const ATELIER_HIGHLIGHTS = [
@@ -55,7 +55,7 @@ export function AuthCard({
       />
       <div className="relative rounded-2xl border bg-card p-6 text-card-foreground shadow-sm sm:p-10">
         <Link to="/" aria-label="Svarakshiya home" className="inline-flex">
-          <Emblem className="size-10" />
+          <Brand />
         </Link>
         <h1 className="mt-6 text-2xl font-bold tracking-tight sm:text-3xl">{title}</h1>
         <p className="mt-2 text-sm text-muted-foreground">{subtitle}</p>
@@ -89,20 +89,8 @@ export function AuthSplitFrame({ children }: { children: ReactNode }) {
         <div className="relative grid overflow-hidden rounded-2xl border bg-card text-card-foreground shadow-sm lg:min-h-[560px] lg:grid-cols-[0.86fr_1.14fr]">
           <aside className="hidden flex-col justify-between border-r border-dashed bg-surface-2/50 p-8 lg:flex">
             <div>
-              <Link
-                to="/"
-                aria-label="Svarakshiya home"
-                className="inline-flex items-center gap-2.5"
-              >
-                <Emblem className="size-10" />
-                <div className="leading-tight">
-                  <div className="text-sm font-bold tracking-tight text-foreground">
-                    Svarakshiya
-                  </div>
-                  <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-                    Fashion Academy
-                  </div>
-                </div>
+              <Link to="/" aria-label="Svarakshiya home" className="inline-flex items-center">
+                <Brand />
               </Link>
               <div className="mt-8">
                 <h2 className="text-xl font-bold leading-snug tracking-tight text-foreground">
@@ -154,7 +142,7 @@ export function AuthPanel({
   return (
     <div className={`animate-in fade-in-0 duration-300 ease-out ${slide}`}>
       <Link to="/" aria-label="Svarakshiya home" className="mb-4 inline-flex lg:hidden">
-        <Emblem className="size-9" />
+        <Brand />
       </Link>
       <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
       <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>

@@ -17,7 +17,6 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { z } from 'zod';
-import { Emblem } from '@/components/layout/Brand';
 import { Button } from '@/components/ui/button';
 import { useAuthSession } from '@/hooks/useAuth';
 import {
@@ -410,7 +409,6 @@ function LessonPlayerPage() {
           >
             <ArrowLeft className="size-4" />
           </Link>
-          <Emblem className="size-7 shrink-0" />
           <span className="truncate text-sm font-bold text-foreground">{course.title}</span>
         </div>
 
