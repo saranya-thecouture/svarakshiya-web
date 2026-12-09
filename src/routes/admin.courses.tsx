@@ -285,6 +285,7 @@ function CourseEditor({
   const [price, setPrice] = useState(course.metadata.price ?? '');
   const [newModuleTitle, setNewModuleTitle] = useState('');
   const courseResourceRef = useRef<HTMLInputElement>(null);
+  const newModuleRef = useRef<HTMLInputElement>(null);
   const [dragItem, setDragItem] = useState<
     | { kind: 'module'; moduleId: string }
     | { kind: 'lesson'; lessonId: string; fromModuleId: string }
@@ -340,11 +341,16 @@ function CourseEditor({
 
   const handleAddModule = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newModuleTitle.trim()) return;
+    const moduleTitle = newModuleTitle.trim();
+    if (!moduleTitle) {
+      toast.error('Enter a module title first');
+      newModuleRef.current?.focus();
+      return;
+    }
     try {
       await mutations.createModule.mutateAsync({
         courseId: course.id,
-        title: newModuleTitle.trim(),
+        title: moduleTitle,
       });
       setNewModuleTitle('');
       toast.success('Module added');
@@ -520,9 +526,13 @@ function CourseEditor({
           </div>
           <form onSubmit={handleAddModule} className="flex gap-2">
             <Input
+              ref={newModuleRef}
               value={newModuleTitle}
               onChange={(e) => setNewModuleTitle(e.target.value)}
               placeholder="New module title..."
+              aria-label="New module title"
+              required
+              maxLength={200}
               className="h-8 w-52 text-xs"
             />
             <Button type="submit" size="sm" disabled={mutations.createModule.isPending}>
@@ -667,7 +677,10 @@ function ModuleCard({
   };
 
   const handleSaveModule = async () => {
-    if (!modTitle.trim()) return;
+    if (!modTitle.trim()) {
+      toast.error('Module title cannot be empty');
+      return;
+    }
     try {
       await mutations.updateModule.mutateAsync({ moduleId: mod.id, title: modTitle.trim() });
       setEditing(false);
@@ -925,7 +938,10 @@ function LessonRow({
   };
 
   const handleSave = async () => {
-    if (!title.trim()) return;
+    if (!title.trim()) {
+      toast.error('Lesson title cannot be empty');
+      return;
+    }
     try {
       await mutations.updateLesson.mutateAsync({
         lessonId: lesson.id,
