@@ -282,6 +282,7 @@ function CourseEditor({
   const [minRoleRank, setMinRoleRank] = useState(String(course.minRoleRank));
   const [status, setStatus] = useState<'draft' | 'published' | 'archived'>(course.status);
   const [mentor, setMentor] = useState(course.metadata.mentor ?? '');
+  const [art, setArt] = useState<(typeof ART_OPTIONS)[number]>(course.metadata.art ?? 'kurti');
   const [price, setPrice] = useState(course.metadata.price ?? '');
   const [newModuleTitle, setNewModuleTitle] = useState('');
   const courseResourceRef = useRef<HTMLInputElement>(null);
@@ -319,6 +320,7 @@ function CourseEditor({
         minRoleRank: Number(minRoleRank) || 10,
         status,
         metadata: {
+          art,
           mentor: mentor.trim() || undefined,
           price: price.trim() || undefined,
         },
@@ -434,6 +436,21 @@ function CourseEditor({
                 <SelectItem value="published">Published</SelectItem>
                 <SelectItem value="draft">Draft</SelectItem>
                 <SelectItem value="archived">Archived</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1">
+            <Label>Cover Art</Label>
+            <Select value={art} onValueChange={(v) => setArt(v as (typeof ART_OPTIONS)[number])}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {ART_OPTIONS.map((a) => (
+                  <SelectItem key={a} value={a}>
+                    {a}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
