@@ -14,6 +14,7 @@ import { toast } from 'sonner';
 import { CourseThumb } from '@/components/courses/CourseThumb';
 import { SiteFooter } from '@/components/layout/SiteFooter';
 import { Button } from '@/components/ui/button';
+import { SHOW_COURSE_RESOURCES } from '@/config/features';
 import { fetchAttachmentSignedUrl, useCourseDetail } from '@/hooks/useCourses';
 
 export const Route = createFileRoute('/courses/$courseId')({
@@ -132,8 +133,8 @@ function CourseDetailPage() {
           </p>
         </section>
 
-        {/* Course Resources */}
-        {course.resources.length > 0 && (
+        {/* Course Resources — parked, see KNOWN_ISSUES.md 1.1 / 1.2 */}
+        {SHOW_COURSE_RESOURCES && course.resources.length > 0 && (
           <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
             <h2 className="text-lg font-bold text-foreground">Course Resources</h2>
             <p className="mt-1 text-xs text-muted-foreground">

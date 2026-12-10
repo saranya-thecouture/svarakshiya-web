@@ -18,6 +18,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { SHOW_COURSE_RESOURCES } from '@/config/features';
 import {
   Select,
   SelectContent,
@@ -475,60 +476,62 @@ function CourseEditor({
         </div>
       </form>
 
-      {/* Course Resources */}
-      <div className="space-y-3 rounded-xl border border-border bg-card p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-sm font-bold text-foreground">
-              Course Resources ({course.resources.length})
-            </h2>
-            <p className="text-xs text-muted-foreground">
-              Shared PDFs or guides shown across all lessons in this course.
-            </p>
-          </div>
-          <>
-            <input
-              ref={courseResourceRef}
-              type="file"
-              accept="application/pdf,image/*,video/*"
-              onChange={handleAttachCourseResource}
-              className="hidden"
-            />
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={mutations.attachResource.isPending}
-              onClick={() => courseResourceRef.current?.click()}
-              className="gap-1.5 text-xs"
-            >
-              <Paperclip className="size-3.5" />
-              {mutations.attachResource.isPending ? 'Uploading...' : 'Attach Resource'}
-            </Button>
-          </>
-        </div>
-        {course.resources.length > 0 && (
-          <div className="flex flex-wrap gap-2">
-            {course.resources.map((res) => (
-              <span
-                key={res.id}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface-2/60 px-2.5 py-1 text-xs text-foreground"
+      {/* Course Resources — parked, see KNOWN_ISSUES.md 1.1 / 1.2 */}
+      {SHOW_COURSE_RESOURCES && (
+        <div className="space-y-3 rounded-xl border border-border bg-card p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-bold text-foreground">
+                Course Resources ({course.resources.length})
+              </h2>
+              <p className="text-xs text-muted-foreground">
+                Shared PDFs or guides shown across all lessons in this course.
+              </p>
+            </div>
+            <>
+              <input
+                ref={courseResourceRef}
+                type="file"
+                accept="application/pdf,image/*,video/*"
+                onChange={handleAttachCourseResource}
+                className="hidden"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={mutations.attachResource.isPending}
+                onClick={() => courseResourceRef.current?.click()}
+                className="gap-1.5 text-xs"
               >
-                <FileText className="size-3.5 text-brand" />
-                <span className="max-w-[200px] truncate">{res.title}</span>
-                <button
-                  type="button"
-                  onClick={() => void mutations.deleteResource.mutateAsync(res.id)}
-                  className="text-muted-foreground hover:text-destructive"
-                  aria-label={`Remove ${res.title}`}
-                >
-                  <X className="size-3.5" />
-                </button>
-              </span>
-            ))}
+                <Paperclip className="size-3.5" />
+                {mutations.attachResource.isPending ? 'Uploading...' : 'Attach Resource'}
+              </Button>
+            </>
           </div>
-        )}
-      </div>
+          {course.resources.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {course.resources.map((res) => (
+                <span
+                  key={res.id}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface-2/60 px-2.5 py-1 text-xs text-foreground"
+                >
+                  <FileText className="size-3.5 text-brand" />
+                  <span className="max-w-[200px] truncate">{res.title}</span>
+                  <button
+                    type="button"
+                    onClick={() => void mutations.deleteResource.mutateAsync(res.id)}
+                    className="text-muted-foreground hover:text-destructive"
+                    aria-label={`Remove ${res.title}`}
+                  >
+                    <X className="size-3.5" />
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Modules & Lessons */}
       <div className="space-y-3 rounded-xl border border-border bg-card p-5">
