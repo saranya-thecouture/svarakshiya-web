@@ -540,3 +540,95 @@ export function useAdminCommunityMutations() {
     deletePolicy,
   };
 }
+
+export interface AdminUserRole {
+  slug: string;
+  name: string;
+  rank: number;
+}
+
+export interface AdminUser {
+  id: string;
+  username: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  headline: string;
+  isActive: boolean;
+  lastLoginAt: string | null;
+  createdAt: string;
+  roles: AdminUserRole[];
+  maxRank: number;
+}
+
+export interface AdminRoleRbac {
+  slug: string;
+  name: string;
+  rank: number;
+  isSystem: boolean;
+  permissionKeys: string[];
+  userCount: number;
+}
+
+export interface AdminPermission {
+  key: string;
+  module: string;
+  description: string;
+}
+
+export function useAdminUsers() {
+  const session = useAuthSession();
+  return useQuery({
+    queryKey: ['admin', 'users'],
+    enabled: !isLovableMode && !!session?.accessToken,
+    queryFn: () => apiFetch<{ users: AdminUser[] }>('/api/v1/admin/users'),
+  });
+}
+
+export function useAdminRbac() {
+  const session = useAuthSession();
+  return useQuery({
+    queryKey: ['admin', 'rbac'],
+    enabled: !isLovableMode && !!session?.accessToken,
+    queryFn: () =>
+      apiFetch<{ roles: AdminRoleRbac[]; permissions: AdminPermission[] }>('/api/v1/admin/rbac'),
+  });
+}
+
+export function useAdminRbacMutations() {
+  const queryClient = useQueryClient();
+  const invalidate = () => {
+    void queryClient.invalidateQueries({ queryKey: ['admin', 'users'] });
+    void queryClient.invalidateQueries({ queryKey: ['admin', 'rbac'] });
+    void queryClient.invalidateQueries({ queryKey: ['admin', 'roles'] });
+  };
+
+  const updateUserRoles = useMutation({
+    mutationFn: ({ userId, roleSlugs }: { userId: string; roleSlugs: string[] }) =>
+      apiFetch(`/api/v1/admin/users/${encodeURIComponent(userId)}/roles`, {
+        method: 'PATCH',
+        body: JSON.stringify({ roleSlugs }),
+      }),
+    onSuccess: invalidate,
+  });
+
+  const updateUserStatus = useMutation({
+    mutationFn: ({ userId, isActive }: { userId: string; isActive: boolean }) =>
+      apiFetch(`/api/v1/admin/users/${encodeURIComponent(userId)}/status`, {
+        method: 'PATCH',
+        body: JSON.stringify({ isActive }),
+      }),
+    onSuccess: invalidate,
+  });
+
+  const updateRolePermissions = useMutation({
+    mutationFn: ({ slug, permissionKeys }: { slug: string; permissionKeys: string[] }) =>
+      apiFetch(`/api/v1/admin/roles/${encodeURIComponent(slug)}/permissions`, {
+        method: 'PUT',
+        body: JSON.stringify({ permissionKeys }),
+      }),
+    onSuccess: invalidate,
+  });
+
+  return { updateUserRoles, updateUserStatus, updateRolePermissions };
+}
