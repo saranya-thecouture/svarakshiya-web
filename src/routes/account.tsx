@@ -9,7 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useMyProfile, useUpdateMyProfile } from '@/hooks/useProfile';
 
 export const Route = createFileRoute('/account')({
-  head: () => ({ meta: [{ title: 'My Account — Svarakshiya Fashion Academy' }] }),
+  head: () => ({ meta: [{ title: 'My Account — Svarakshiya Institute of Fashion Academy' }] }),
   component: AccountPage,
 });
 

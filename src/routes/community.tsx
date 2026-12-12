@@ -14,13 +14,13 @@ import { Inbox } from '@/components/messages/Inbox';
 export const Route = createFileRoute('/community')({
   head: () => ({
     meta: [
-      { title: 'Community Hub — Svarakshiya Fashion Academy' },
+      { title: 'Community Hub — Svarakshiya Institute of Fashion Academy' },
       {
         name: 'description',
         content:
           'Ask fit questions, share your stitched kurtis and chat with Saranya and fellow learners.',
       },
-      { property: 'og:title', content: 'Community Hub — Svarakshiya Fashion Academy' },
+      { property: 'og:title', content: 'Community Hub — Svarakshiya Institute of Fashion Academy' },
       {
         property: 'og:description',
         content:

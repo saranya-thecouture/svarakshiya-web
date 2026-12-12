@@ -30,7 +30,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
       </div>
       {children}
       <p className="mt-6 text-center text-xs text-muted-foreground">
-        © 2026 Svarakshiya Fashion Academy. All rights reserved.
+        © 2026 Svarakshiya Institute of Fashion Academy. All rights reserved.
       </p>
     </main>
   );

@@ -4,7 +4,9 @@ export function SiteFooter() {
   return (
     <footer className="border-t border-border bg-card">
       <div className="mx-auto flex max-w-[1240px] flex-col items-center justify-between gap-3 px-5 py-5 text-sm text-muted-foreground md:flex-row">
-        <span className="font-semibold text-foreground">Svarakshiya Fashion Academy</span>
+        <span className="font-semibold text-foreground">
+          Svarakshiya Institute of Fashion Academy
+        </span>
         <a
           href="mailto:info@svarakshiya.com"
           className="flex items-center gap-1.5 hover:text-brand"

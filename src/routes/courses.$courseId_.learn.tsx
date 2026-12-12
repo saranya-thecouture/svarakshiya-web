@@ -34,7 +34,7 @@ export const Route = createFileRoute('/courses/$courseId_/learn')({
   validateSearch: z.object({
     lesson: z.string().optional(),
   }),
-  head: () => ({ meta: [{ title: 'Lesson Player — Svarakshiya Fashion Academy' }] }),
+  head: () => ({ meta: [{ title: 'Lesson Player — Svarakshiya Institute of Fashion Academy' }] }),
   component: LessonPlayerPage,
 });
 
