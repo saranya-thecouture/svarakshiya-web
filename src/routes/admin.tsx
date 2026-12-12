@@ -2,7 +2,7 @@ import { Link, Outlet, createFileRoute, useRouterState } from '@tanstack/react-r
 import { BookOpen, ShieldCheck, Users } from 'lucide-react';
 
 export const Route = createFileRoute('/admin')({
-  head: () => ({ meta: [{ title: 'Admin Studio — Svarakshiya Fashion Academy' }] }),
+  head: () => ({ meta: [{ title: 'Admin Studio — Svarakshiya Institute of Fashion Academy' }] }),
   component: AdminLayout,
 });
 

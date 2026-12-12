@@ -123,7 +123,7 @@ export function SiteHeader() {
               </div>
             </SheetContent>
           </Sheet>
-          <Link to="/courses" aria-label="Svarakshiya Fashion Academy home">
+          <Link to="/courses" aria-label="Svarakshiya Institute of Fashion Academy home">
             <Brand />
           </Link>
         </div>

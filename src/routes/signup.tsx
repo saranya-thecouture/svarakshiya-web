@@ -18,7 +18,7 @@ export const Route = createFileRoute('/signup')({
       throw redirect({ to: '/courses' });
     }
   },
-  head: () => ({ meta: [{ title: 'Create account | Svarakshiya Fashion Academy' }] }),
+  head: () => ({ meta: [{ title: 'Create account | Svarakshiya Institute of Fashion Academy' }] }),
   component: SignupPage,
 });
 

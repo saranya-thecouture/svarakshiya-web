@@ -18,7 +18,7 @@ import { SHOW_COURSE_RESOURCES } from '@/config/features';
 import { fetchAttachmentSignedUrl, useCourseDetail } from '@/hooks/useCourses';
 
 export const Route = createFileRoute('/courses/$courseId')({
-  head: () => ({ meta: [{ title: 'Course Overview — Svarakshiya Fashion Academy' }] }),
+  head: () => ({ meta: [{ title: 'Course Overview — Svarakshiya Institute of Fashion Academy' }] }),
   component: CourseDetailPage,
 });
 

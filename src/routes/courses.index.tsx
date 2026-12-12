@@ -10,13 +10,16 @@ import { DEFAULT_FILTERS, filterCourses, type CourseFilters } from '@/lib/course
 export const Route = createFileRoute('/courses/')({
   head: () => ({
     meta: [
-      { title: 'Courses & Workshops — Svarakshiya Fashion Academy' },
+      { title: 'Courses & Workshops — Svarakshiya Institute of Fashion Academy' },
       {
         name: 'description',
         content:
           'Your pattern-making courses, the live Kurti Masterclass on Zoom and the ₹6,995 bonus vault.',
       },
-      { property: 'og:title', content: 'Courses & Workshops — Svarakshiya Fashion Academy' },
+      {
+        property: 'og:title',
+        content: 'Courses & Workshops — Svarakshiya Institute of Fashion Academy',
+      },
       {
         property: 'og:description',
         content:
