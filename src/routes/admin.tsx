@@ -1,5 +1,5 @@
 import { Link, Outlet, createFileRoute, useRouterState } from '@tanstack/react-router';
-import { BookOpen, ShieldCheck, Users } from 'lucide-react';
+import { BookOpen, ShieldCheck, UserCog, Users } from 'lucide-react';
 
 export const Route = createFileRoute('/admin')({
   head: () => ({ meta: [{ title: 'Admin Studio — Svarakshiya Institute of Fashion Academy' }] }),
@@ -12,6 +12,7 @@ function AdminLayout() {
   const tabs = [
     { label: 'Courses & Lessons', to: '/admin/courses' as const, icon: BookOpen },
     { label: 'Community & Policies', to: '/admin/community' as const, icon: Users },
+    { label: 'Users & Roles', to: '/admin/users' as const, icon: UserCog },
   ];
 
   return (
@@ -24,7 +25,8 @@ function AdminLayout() {
           <div>
             <h1 className="text-xl font-bold text-foreground">Admin Studio</h1>
             <p className="text-xs text-muted-foreground">
-              Manage academy courses, modules, lesson videos, and community channels &amp; policies.
+              Manage academy courses, community channels &amp; policies, and user roles &amp;
+              permissions.
             </p>
           </div>
         </div>

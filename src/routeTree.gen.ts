@@ -20,6 +20,7 @@ import { Route as WorkshopsRouteImport } from './routes/workshops'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminCommunityRouteImport } from './routes/admin.community'
 import { Route as AdminCoursesRouteImport } from './routes/admin.courses'
+import { Route as AdminUsersRouteImport } from './routes/admin.users'
 import { Route as CoursesIndexRouteImport } from './routes/courses.index'
 import { Route as CoursesCourseIdRouteImport } from './routes/courses.$courseId'
 import { Route as CoursesCourseIdLearnRouteImport } from './routes/courses.$courseId_.learn'
@@ -79,6 +80,11 @@ const AdminCoursesRoute = AdminCoursesRouteImport.update({
   path: '/courses',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminUsersRoute = AdminUsersRouteImport.update({
+  id: '/users',
+  path: '/users',
+  getParentRoute: () => AdminRoute,
+} as any)
 const CoursesIndexRoute = CoursesIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -106,6 +112,7 @@ export interface FileRoutesByFullPath {
   '/workshops': typeof WorkshopsRoute
   '/admin/community': typeof AdminCommunityRoute
   '/admin/courses': typeof AdminCoursesRoute
+  '/admin/users': typeof AdminUsersRoute
   '/courses/$courseId': typeof CoursesCourseIdRoute
   '/admin/': typeof AdminIndexRoute
   '/courses/': typeof CoursesIndexRoute
@@ -120,6 +127,7 @@ export interface FileRoutesByTo {
   '/workshops': typeof WorkshopsRoute
   '/admin/community': typeof AdminCommunityRoute
   '/admin/courses': typeof AdminCoursesRoute
+  '/admin/users': typeof AdminUsersRoute
   '/courses/$courseId': typeof CoursesCourseIdRoute
   '/admin': typeof AdminIndexRoute
   '/courses': typeof CoursesIndexRoute
@@ -137,6 +145,7 @@ export interface FileRoutesById {
   '/workshops': typeof WorkshopsRoute
   '/admin/community': typeof AdminCommunityRoute
   '/admin/courses': typeof AdminCoursesRoute
+  '/admin/users': typeof AdminUsersRoute
   '/courses/$courseId': typeof CoursesCourseIdRoute
   '/admin/': typeof AdminIndexRoute
   '/courses/': typeof CoursesIndexRoute
@@ -155,6 +164,7 @@ export interface FileRouteTypes {
     | '/workshops'
     | '/admin/community'
     | '/admin/courses'
+    | '/admin/users'
     | '/courses/$courseId'
     | '/admin/'
     | '/courses/'
@@ -169,6 +179,7 @@ export interface FileRouteTypes {
     | '/workshops'
     | '/admin/community'
     | '/admin/courses'
+    | '/admin/users'
     | '/courses/$courseId'
     | '/admin'
     | '/courses'
@@ -185,6 +196,7 @@ export interface FileRouteTypes {
     | '/workshops'
     | '/admin/community'
     | '/admin/courses'
+    | '/admin/users'
     | '/courses/$courseId'
     | '/admin/'
     | '/courses/'
@@ -281,6 +293,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminCoursesRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/users': {
+      id: '/admin/users'
+      path: '/users'
+      fullPath: '/admin/users'
+      preLoaderRoute: typeof AdminUsersRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/courses/': {
       id: '/courses/'
       path: '/'
@@ -308,12 +327,14 @@ declare module '@tanstack/react-router' {
 interface AdminRouteChildren {
   AdminCommunityRoute: typeof AdminCommunityRoute
   AdminCoursesRoute: typeof AdminCoursesRoute
+  AdminUsersRoute: typeof AdminUsersRoute
   AdminIndexRoute: typeof AdminIndexRoute
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
   AdminCommunityRoute: AdminCommunityRoute,
   AdminCoursesRoute: AdminCoursesRoute,
+  AdminUsersRoute: AdminUsersRoute,
   AdminIndexRoute: AdminIndexRoute,
 }
 
