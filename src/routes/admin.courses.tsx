@@ -18,6 +18,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { SHOW_COURSE_RESOURCES } from '@/config/features';
 import {
   Select,
   SelectContent,
@@ -282,9 +283,11 @@ function CourseEditor({
   const [minRoleRank, setMinRoleRank] = useState(String(course.minRoleRank));
   const [status, setStatus] = useState<'draft' | 'published' | 'archived'>(course.status);
   const [mentor, setMentor] = useState(course.metadata.mentor ?? '');
+  const [art, setArt] = useState<(typeof ART_OPTIONS)[number]>(course.metadata.art ?? 'kurti');
   const [price, setPrice] = useState(course.metadata.price ?? '');
   const [newModuleTitle, setNewModuleTitle] = useState('');
   const courseResourceRef = useRef<HTMLInputElement>(null);
+  const newModuleRef = useRef<HTMLInputElement>(null);
   const [dragItem, setDragItem] = useState<
     | { kind: 'module'; moduleId: string }
     | { kind: 'lesson'; lessonId: string; fromModuleId: string }
@@ -318,6 +321,7 @@ function CourseEditor({
         minRoleRank: Number(minRoleRank) || 10,
         status,
         metadata: {
+          art,
           mentor: mentor.trim() || undefined,
           price: price.trim() || undefined,
         },
@@ -340,11 +344,16 @@ function CourseEditor({
 
   const handleAddModule = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newModuleTitle.trim()) return;
+    const moduleTitle = newModuleTitle.trim();
+    if (!moduleTitle) {
+      toast.error('Enter a module title first');
+      newModuleRef.current?.focus();
+      return;
+    }
     try {
       await mutations.createModule.mutateAsync({
         courseId: course.id,
-        title: newModuleTitle.trim(),
+        title: moduleTitle,
       });
       setNewModuleTitle('');
       toast.success('Module added');
@@ -432,6 +441,21 @@ function CourseEditor({
             </Select>
           </div>
           <div className="space-y-1">
+            <Label>Cover Art</Label>
+            <Select value={art} onValueChange={(v) => setArt(v as (typeof ART_OPTIONS)[number])}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {ART_OPTIONS.map((a) => (
+                  <SelectItem key={a} value={a}>
+                    {a}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1">
             <Label htmlFor="edit-course-mentor">Mentor</Label>
             <Input
               id="edit-course-mentor"
@@ -452,60 +476,62 @@ function CourseEditor({
         </div>
       </form>
 
-      {/* Course Resources */}
-      <div className="space-y-3 rounded-xl border border-border bg-card p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-sm font-bold text-foreground">
-              Course Resources ({course.resources.length})
-            </h2>
-            <p className="text-xs text-muted-foreground">
-              Shared PDFs or guides shown across all lessons in this course.
-            </p>
-          </div>
-          <>
-            <input
-              ref={courseResourceRef}
-              type="file"
-              accept="application/pdf,image/*,video/*"
-              onChange={handleAttachCourseResource}
-              className="hidden"
-            />
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={mutations.attachResource.isPending}
-              onClick={() => courseResourceRef.current?.click()}
-              className="gap-1.5 text-xs"
-            >
-              <Paperclip className="size-3.5" />
-              {mutations.attachResource.isPending ? 'Uploading...' : 'Attach Resource'}
-            </Button>
-          </>
-        </div>
-        {course.resources.length > 0 && (
-          <div className="flex flex-wrap gap-2">
-            {course.resources.map((res) => (
-              <span
-                key={res.id}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface-2/60 px-2.5 py-1 text-xs text-foreground"
+      {/* Course Resources — parked, see KNOWN_ISSUES.md 1.1 / 1.2 */}
+      {SHOW_COURSE_RESOURCES && (
+        <div className="space-y-3 rounded-xl border border-border bg-card p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-bold text-foreground">
+                Course Resources ({course.resources.length})
+              </h2>
+              <p className="text-xs text-muted-foreground">
+                Shared PDFs or guides shown across all lessons in this course.
+              </p>
+            </div>
+            <>
+              <input
+                ref={courseResourceRef}
+                type="file"
+                accept="application/pdf,image/*,video/*"
+                onChange={handleAttachCourseResource}
+                className="hidden"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={mutations.attachResource.isPending}
+                onClick={() => courseResourceRef.current?.click()}
+                className="gap-1.5 text-xs"
               >
-                <FileText className="size-3.5 text-brand" />
-                <span className="max-w-[200px] truncate">{res.title}</span>
-                <button
-                  type="button"
-                  onClick={() => void mutations.deleteResource.mutateAsync(res.id)}
-                  className="text-muted-foreground hover:text-destructive"
-                  aria-label={`Remove ${res.title}`}
-                >
-                  <X className="size-3.5" />
-                </button>
-              </span>
-            ))}
+                <Paperclip className="size-3.5" />
+                {mutations.attachResource.isPending ? 'Uploading...' : 'Attach Resource'}
+              </Button>
+            </>
           </div>
-        )}
-      </div>
+          {course.resources.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {course.resources.map((res) => (
+                <span
+                  key={res.id}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface-2/60 px-2.5 py-1 text-xs text-foreground"
+                >
+                  <FileText className="size-3.5 text-brand" />
+                  <span className="max-w-[200px] truncate">{res.title}</span>
+                  <button
+                    type="button"
+                    onClick={() => void mutations.deleteResource.mutateAsync(res.id)}
+                    className="text-muted-foreground hover:text-destructive"
+                    aria-label={`Remove ${res.title}`}
+                  >
+                    <X className="size-3.5" />
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Modules & Lessons */}
       <div className="space-y-3 rounded-xl border border-border bg-card p-5">
@@ -520,9 +546,13 @@ function CourseEditor({
           </div>
           <form onSubmit={handleAddModule} className="flex gap-2">
             <Input
+              ref={newModuleRef}
               value={newModuleTitle}
               onChange={(e) => setNewModuleTitle(e.target.value)}
               placeholder="New module title..."
+              aria-label="New module title"
+              required
+              maxLength={200}
               className="h-8 w-52 text-xs"
             />
             <Button type="submit" size="sm" disabled={mutations.createModule.isPending}>
@@ -667,7 +697,10 @@ function ModuleCard({
   };
 
   const handleSaveModule = async () => {
-    if (!modTitle.trim()) return;
+    if (!modTitle.trim()) {
+      toast.error('Module title cannot be empty');
+      return;
+    }
     try {
       await mutations.updateModule.mutateAsync({ moduleId: mod.id, title: modTitle.trim() });
       setEditing(false);
@@ -925,7 +958,10 @@ function LessonRow({
   };
 
   const handleSave = async () => {
-    if (!title.trim()) return;
+    if (!title.trim()) {
+      toast.error('Lesson title cannot be empty');
+      return;
+    }
     try {
       await mutations.updateLesson.mutateAsync({
         lessonId: lesson.id,

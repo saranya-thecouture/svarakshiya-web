@@ -223,6 +223,11 @@ export function SiteHeader() {
                 <div className="text-xs font-normal text-muted-foreground">{roleLabel}</div>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
+              {session || isLovableMode ? (
+                <DropdownMenuItem asChild>
+                  <Link to="/account">My Account</Link>
+                </DropdownMenuItem>
+              ) : null}
               <ThemeLabel />
               <DropdownMenuSeparator />
               {session ? (
