@@ -1,5 +1,5 @@
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router';
-import { Bell, BookOpen, ChevronDown, Menu, ShieldCheck, Users } from 'lucide-react';
+import { Bell, BookOpen, ChevronDown, Headset, Menu, ShieldCheck, Users } from 'lucide-react';
 import { useState, type ComponentType } from 'react';
 import { isLovableMode } from '@/config/env';
 import { useAuthSession, useLogout } from '@/hooks/useAuth';
@@ -25,13 +25,14 @@ import { ThemeToggle } from './ThemeToggle';
 type NavItem = {
   label: string;
   icon: ComponentType<{ className?: string }>;
-  to: '/courses' | '/community' | '/admin';
+  to: '/courses' | '/community' | '/support' | '/admin';
   requiresAdmin?: boolean;
 };
 
 const NAV: NavItem[] = [
   { label: 'Courses', icon: BookOpen, to: '/courses' },
   { label: 'Community', icon: Users, to: '/community' },
+  { label: 'Support', icon: Headset, to: '/support' },
   { label: 'Admin', icon: ShieldCheck, to: '/admin', requiresAdmin: true },
 ];
 

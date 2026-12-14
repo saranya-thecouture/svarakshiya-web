@@ -16,6 +16,7 @@ import { Route as CommunityRouteImport } from './routes/community'
 import { Route as CoursesRouteImport } from './routes/courses'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as SignupRouteImport } from './routes/signup'
+import { Route as SupportRouteImport } from './routes/support'
 import { Route as WorkshopsRouteImport } from './routes/workshops'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminCommunityRouteImport } from './routes/admin.community'
@@ -58,6 +59,11 @@ const LoginRoute = LoginRouteImport.update({
 const SignupRoute = SignupRouteImport.update({
   id: '/signup',
   path: '/signup',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SupportRoute = SupportRouteImport.update({
+  id: '/support',
+  path: '/support',
   getParentRoute: () => rootRouteImport,
 } as any)
 const WorkshopsRoute = WorkshopsRouteImport.update({
@@ -109,6 +115,7 @@ export interface FileRoutesByFullPath {
   '/courses': typeof CoursesRouteWithChildren
   '/login': typeof LoginRoute
   '/signup': typeof SignupRoute
+  '/support': typeof SupportRoute
   '/workshops': typeof WorkshopsRoute
   '/admin/community': typeof AdminCommunityRoute
   '/admin/courses': typeof AdminCoursesRoute
@@ -124,6 +131,7 @@ export interface FileRoutesByTo {
   '/community': typeof CommunityRoute
   '/login': typeof LoginRoute
   '/signup': typeof SignupRoute
+  '/support': typeof SupportRoute
   '/workshops': typeof WorkshopsRoute
   '/admin/community': typeof AdminCommunityRoute
   '/admin/courses': typeof AdminCoursesRoute
@@ -142,6 +150,7 @@ export interface FileRoutesById {
   '/courses': typeof CoursesRouteWithChildren
   '/login': typeof LoginRoute
   '/signup': typeof SignupRoute
+  '/support': typeof SupportRoute
   '/workshops': typeof WorkshopsRoute
   '/admin/community': typeof AdminCommunityRoute
   '/admin/courses': typeof AdminCoursesRoute
@@ -161,6 +170,7 @@ export interface FileRouteTypes {
     | '/courses'
     | '/login'
     | '/signup'
+    | '/support'
     | '/workshops'
     | '/admin/community'
     | '/admin/courses'
@@ -176,6 +186,7 @@ export interface FileRouteTypes {
     | '/community'
     | '/login'
     | '/signup'
+    | '/support'
     | '/workshops'
     | '/admin/community'
     | '/admin/courses'
@@ -193,6 +204,7 @@ export interface FileRouteTypes {
     | '/courses'
     | '/login'
     | '/signup'
+    | '/support'
     | '/workshops'
     | '/admin/community'
     | '/admin/courses'
@@ -211,6 +223,7 @@ export interface RootRouteChildren {
   CoursesRoute: typeof CoursesRouteWithChildren
   LoginRoute: typeof LoginRoute
   SignupRoute: typeof SignupRoute
+  SupportRoute: typeof SupportRoute
   WorkshopsRoute: typeof WorkshopsRoute
 }
 
@@ -263,6 +276,13 @@ declare module '@tanstack/react-router' {
       path: '/signup'
       fullPath: '/signup'
       preLoaderRoute: typeof SignupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/support': {
+      id: '/support'
+      path: '/support'
+      fullPath: '/support'
+      preLoaderRoute: typeof SupportRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/workshops': {
@@ -363,6 +383,7 @@ const rootRouteChildren: RootRouteChildren = {
   CoursesRoute: CoursesRouteWithChildren,
   LoginRoute: LoginRoute,
   SignupRoute: SignupRoute,
+  SupportRoute: SupportRoute,
   WorkshopsRoute: WorkshopsRoute,
 }
 export const routeTree = rootRouteImport
