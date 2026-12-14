@@ -49,6 +49,7 @@ function ProfileCompletionAvatar({
   onPickFile: () => void;
   onRemove: () => void;
 }) {
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
   const clamped = Math.max(0, Math.min(100, percent));
   const size = 116;
   const stroke = 5;
@@ -56,6 +57,7 @@ function ProfileCompletionAvatar({
   const circumference = 2 * Math.PI * radius;
   const offset = circumference * (1 - clamped / 100);
   const isComplete = clamped >= 100;
+  const showAvatar = Boolean(avatarUrl && failedAvatarUrl !== avatarUrl);
 
   return (
     <div className="flex flex-col items-center rounded-xl border border-border bg-card p-6 text-center">
@@ -92,10 +94,11 @@ function ProfileCompletionAvatar({
         </svg>
 
         <div className="absolute flex size-24 items-center justify-center overflow-hidden rounded-full bg-tint text-xl font-bold text-brand">
-          {avatarUrl ? (
+          {showAvatar && avatarUrl ? (
             <img
               src={avatarUrl}
               alt={fullName || 'Profile picture'}
+              onError={() => setFailedAvatarUrl(avatarUrl)}
               className="size-full object-cover"
             />
           ) : (
@@ -168,13 +171,8 @@ function AccountPage() {
   const profile = data?.profile;
   const fullName = profile ? [profile.firstName, profile.lastName].filter(Boolean).join(' ') : '';
   const initials =
-    fullName
-      .split(' ')
-      .filter(Boolean)
-      .map((w) => w[0])
-      .join('')
-      .slice(0, 2)
-      .toUpperCase() || 'U';
+    `${profile?.firstName?.trim()[0] ?? ''}${profile?.lastName?.trim()[0] ?? ''}`.toUpperCase() ||
+    'U';
   const todayIso = new Date().toISOString().slice(0, 10);
 
   const openName = () => {
