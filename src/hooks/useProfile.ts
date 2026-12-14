@@ -26,6 +26,7 @@ export interface MyProfile {
     gender: GenderOption | null;
     city: string | null;
     state: string | null;
+    country: string | null;
     completionPercent: number;
     socialLinks: Record<string, string> | null;
     isPublic: boolean;
@@ -44,6 +45,7 @@ export interface UpdateMyProfileInput {
   gender?: GenderOption | null;
   city?: string | null;
   state?: string | null;
+  country?: string | null;
 }
 
 export const MY_PROFILE_QUERY_KEY = ['me', 'profile'] as const;
@@ -100,6 +102,7 @@ export function useUpdateMyProfile() {
             gender: input.gender !== undefined ? input.gender : MY_PROFILE_MOCK.profile.gender,
             city: input.city !== undefined ? input.city : MY_PROFILE_MOCK.profile.city,
             state: input.state !== undefined ? input.state : MY_PROFILE_MOCK.profile.state,
+            country: input.country !== undefined ? input.country : MY_PROFILE_MOCK.profile.country,
           },
         };
       }
