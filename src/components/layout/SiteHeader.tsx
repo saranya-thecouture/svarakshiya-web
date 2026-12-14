@@ -8,6 +8,7 @@ import {
   useMarkNotificationRead,
   useNotifications,
 } from '@/hooks/useNotifications';
+import { useMyProfile } from '@/hooks/useProfile';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import {
   DropdownMenu,
@@ -74,14 +75,23 @@ function NavTabs({
 export function SiteHeader() {
   const [notifOpen, setNotifOpen] = useState(false);
   const [drawer, setDrawer] = useState(false);
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
   const navigate = useNavigate();
   const session = useAuthSession();
   const logout = useLogout();
+  const { data: profileData } = useMyProfile();
   const { data: notifData } = useNotifications();
   const markRead = useMarkNotificationRead();
   const markAllRead = useMarkAllNotificationsRead();
   const unread = notifData.unreadCount;
   const alerts = notifData.notifications;
+
+  const completionPercent = Math.max(0, Math.min(100, profileData?.profile.completionPercent ?? 0));
+  const ringSize = 38;
+  const ringStroke = 2.5;
+  const ringRadius = (ringSize - ringStroke) / 2;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const ringOffset = ringCircumference * (1 - completionPercent / 100);
 
   const user = session?.user;
   const displayName = user
@@ -210,8 +220,56 @@ export function SiteHeader() {
                 aria-label="Profile menu"
                 className="flex items-center gap-2 rounded-full p-1 pr-2 hover:bg-surface-2"
               >
-                <span className="flex size-8 items-center justify-center rounded-full bg-tint text-xs font-bold text-brand">
-                  {initials}
+                <span
+                  className="relative flex items-center justify-center"
+                  style={{ width: ringSize, height: ringSize }}
+                  title={
+                    session || isLovableMode ? `Profile ${completionPercent}% complete` : undefined
+                  }
+                >
+                  {(session || isLovableMode) && (
+                    <svg
+                      width={ringSize}
+                      height={ringSize}
+                      viewBox={`0 0 ${ringSize} ${ringSize}`}
+                      className="absolute inset-0 -rotate-90"
+                      aria-hidden="true"
+                    >
+                      <circle
+                        cx={ringSize / 2}
+                        cy={ringSize / 2}
+                        r={ringRadius}
+                        fill="none"
+                        strokeWidth={ringStroke}
+                        className="stroke-surface-2"
+                      />
+                      <circle
+                        cx={ringSize / 2}
+                        cy={ringSize / 2}
+                        r={ringRadius}
+                        fill="none"
+                        strokeWidth={ringStroke}
+                        strokeLinecap="round"
+                        strokeDasharray={ringCircumference}
+                        strokeDashoffset={ringOffset}
+                        className={`transition-all duration-500 ${
+                          completionPercent >= 100 ? 'stroke-success' : 'stroke-brand'
+                        }`}
+                      />
+                    </svg>
+                  )}
+                  <span className="flex size-8 items-center justify-center overflow-hidden rounded-full bg-tint text-xs font-bold text-brand">
+                    {session?.user.avatarUrl && failedAvatarUrl !== session.user.avatarUrl ? (
+                      <img
+                        src={session.user.avatarUrl}
+                        alt={displayName}
+                        onError={() => setFailedAvatarUrl(session.user.avatarUrl ?? null)}
+                        className="size-full object-cover"
+                      />
+                    ) : (
+                      initials
+                    )}
+                  </span>
                 </span>
                 <span className="hidden text-sm font-semibold lg:inline">{displayName}</span>
                 <ChevronDown className="hidden size-4 text-muted-foreground lg:block" />
@@ -225,7 +283,14 @@ export function SiteHeader() {
               <DropdownMenuSeparator />
               {session || isLovableMode ? (
                 <DropdownMenuItem asChild>
-                  <Link to="/account">My Account</Link>
+                  <Link to="/account" className="flex items-center justify-between">
+                    <span>My Account</span>
+                    {completionPercent < 100 && (
+                      <span className="rounded-full bg-tint px-2 py-0.5 text-[10px] font-bold text-brand tabular-nums">
+                        {completionPercent}%
+                      </span>
+                    )}
+                  </Link>
                 </DropdownMenuItem>
               ) : null}
               <ThemeLabel />
