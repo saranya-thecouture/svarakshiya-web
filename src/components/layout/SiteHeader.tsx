@@ -74,6 +74,7 @@ function NavTabs({
 export function SiteHeader() {
   const [notifOpen, setNotifOpen] = useState(false);
   const [drawer, setDrawer] = useState(false);
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
   const navigate = useNavigate();
   const session = useAuthSession();
   const logout = useLogout();
@@ -211,10 +212,11 @@ export function SiteHeader() {
                 className="flex items-center gap-2 rounded-full p-1 pr-2 hover:bg-surface-2"
               >
                 <span className="flex size-8 items-center justify-center overflow-hidden rounded-full bg-tint text-xs font-bold text-brand">
-                  {session?.user.avatarUrl ? (
+                  {session?.user.avatarUrl && failedAvatarUrl !== session.user.avatarUrl ? (
                     <img
                       src={session.user.avatarUrl}
                       alt={displayName}
+                      onError={() => setFailedAvatarUrl(session.user.avatarUrl ?? null)}
                       className="size-full object-cover"
                     />
                   ) : (
