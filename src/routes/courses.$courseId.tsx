@@ -257,12 +257,15 @@ function CourseDetailPage() {
                                     Resources ({lesson.resources.length})
                                   </span>
                                 )}
+                                <span>{formatDuration(lesson.durationSeconds)}</span>
                                 {lesson.isLocked ? (
-                                  <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
-                                    Locked
+                                  <span className="flex w-12 justify-end sm:w-[100px]">
+                                    <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                                      Locked
+                                    </span>
                                   </span>
                                 ) : (
-                                  <span className="flex items-center gap-2">
+                                  <span className="flex w-12 items-center justify-end gap-2 sm:w-[100px]">
                                     <span className="hidden h-1.5 w-14 overflow-hidden rounded-full bg-surface-2 sm:inline-block">
                                       <span
                                         className={`block h-full rounded-full transition-all ${
@@ -284,7 +287,6 @@ function CourseDetailPage() {
                                     </span>
                                   </span>
                                 )}
-                                <span>{formatDuration(lesson.durationSeconds)}</span>
                               </div>
                             </button>
                           </li>
