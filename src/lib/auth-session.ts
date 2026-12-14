@@ -11,7 +11,44 @@ export interface AuthSession {
 }
 
 const STORAGE_KEY = 'svarakshiya_auth_session';
+const DEVICE_ID_KEY = 'svarakshiya_device_id';
 const SESSION_EVENT = 'svarakshiya:auth-session';
+export const SESSION_REVOKED_EVENT = 'svarakshiya:session-revoked';
+
+function getOrCreateDeviceId(): string {
+  if (typeof window === 'undefined') return 'ssr';
+  try {
+    const existing = window.localStorage.getItem(DEVICE_ID_KEY);
+    if (existing) return existing;
+    const created =
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID().slice(0, 8)
+        : Math.random().toString(36).slice(2, 10);
+    window.localStorage.setItem(DEVICE_ID_KEY, created);
+    return created;
+  } catch {
+    return 'unknown';
+  }
+}
+
+export function getDeviceInfo(): string {
+  if (typeof navigator === 'undefined') return 'Unknown device';
+  const ua = navigator.userAgent;
+  let browser = 'Browser';
+  if (ua.includes('Edg/')) browser = 'Edge';
+  else if (ua.includes('Chrome/') && !ua.includes('Edg/')) browser = 'Chrome';
+  else if (ua.includes('Firefox/')) browser = 'Firefox';
+  else if (ua.includes('Safari/') && !ua.includes('Chrome/')) browser = 'Safari';
+
+  let os = 'Device';
+  if (ua.includes('Windows')) os = 'Windows';
+  else if (ua.includes('Mac OS X')) os = 'macOS';
+  else if (ua.includes('Android')) os = 'Android';
+  else if (ua.includes('iPhone') || ua.includes('iPad')) os = 'iOS';
+  else if (ua.includes('Linux')) os = 'Linux';
+
+  return `${browser} on ${os} (${getOrCreateDeviceId()})`.slice(0, 200);
+}
 
 let cachedRaw: string | null = null;
 let cachedSession: AuthSession | null = null;

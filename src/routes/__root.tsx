@@ -8,14 +8,25 @@ import {
   useRouterState,
   type ErrorComponentProps,
 } from '@tanstack/react-router';
+import { useEffect, useState } from 'react';
 import { AuthSplitFrame } from '@/components/auth/AuthCard';
 import { CourseDialogs } from '@/components/courses/CourseDialogs';
 import { SiteHeader } from '@/components/layout/SiteHeader';
 import { UIProvider } from '@/components/layout/ui-context';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Toaster } from '@/components/ui/sonner';
 import { isLovableMode } from '@/config/env';
 import { useAuthSession } from '@/hooks/useAuth';
 import { useCommunityLive } from '@/hooks/useCommunity';
+import { SESSION_REVOKED_EVENT, setAuthSession } from '@/lib/auth-session';
 
 function UnauthorizedComponent() {
   return (
@@ -158,6 +169,44 @@ function GuestLayout() {
   );
 }
 
+function SessionRevokedDialog() {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [message, setMessage] = useState(
+    'You were signed out because your account logged in on another device (maximum 2 active devices allowed).',
+  );
+
+  useEffect(() => {
+    const handler = (event: Event) => {
+      const detail = (event as CustomEvent<{ message?: string }>).detail;
+      if (detail?.message) setMessage(detail.message);
+      setOpen(true);
+    };
+    window.addEventListener(SESSION_REVOKED_EVENT, handler);
+    return () => window.removeEventListener(SESSION_REVOKED_EVENT, handler);
+  }, []);
+
+  const handleConfirm = () => {
+    setOpen(false);
+    setAuthSession(null);
+    void router.navigate({ to: '/login', replace: true });
+  };
+
+  return (
+    <AlertDialog open={open}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Signed out on this device</AlertDialogTitle>
+          <AlertDialogDescription>{message}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogAction onClick={handleConfirm}>Go to Log in</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -167,6 +216,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <UIProvider>
         {isAuthRoute ? <GuestLayout /> : <ProtectedLayout pathname={pathname} />}
+        <SessionRevokedDialog />
         <Toaster position="bottom-left" />
       </UIProvider>
     </QueryClientProvider>
