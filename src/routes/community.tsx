@@ -1,4 +1,4 @@
-import { createFileRoute, useRouterState } from '@tanstack/react-router';
+import { createFileRoute, useNavigate, useRouterState } from '@tanstack/react-router';
 import { PanelLeft } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -37,10 +37,10 @@ function CommunityPage() {
   const { data: channelGroups } = useChannelGroups();
   const { data: dmThreads } = useMessageThreads();
   const searchStr = useRouterState({ select: (s) => s.location.searchStr });
-  const [view, setView] = useState<CommunityView>(() => {
-    const v = new URLSearchParams(searchStr).get('view');
-    return v === 'messages' || v === 'support' ? v : 'feed';
-  });
+  const navigate = useNavigate();
+  const [view, setView] = useState<CommunityView>(() =>
+    new URLSearchParams(searchStr).get('view') === 'messages' ? 'messages' : 'feed',
+  );
   const [channel, setChannel] = useState<Channel | null>(null);
   const [initialThreadId, setInitialThreadId] = useState<string | null>(() =>
     new URLSearchParams(searchStr).get('thread'),
@@ -49,25 +49,14 @@ function CommunityPage() {
     Object.fromEntries(channelGroups.flatMap((g) => g.channels).map((c) => [c.id, c.unread ?? 0])),
   );
   const [messagesUnread, setMessagesUnread] = useState(0);
-  const [supportUnread, setSupportUnread] = useState(0);
   const computedMessagesUnread =
     view === 'messages'
       ? messagesUnread
       : dmThreads.filter((t) => t.kind !== 'support' && t.unread > 0).length;
-  const computedSupportUnread =
-    view === 'support'
-      ? supportUnread
-      : dmThreads.filter((t) => t.kind === 'support' && t.unread > 0).length;
   const [collapsed, setCollapsed] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
-  const onUnreadChange = useCallback(
-    (n: number) => {
-      if (view === 'support') setSupportUnread(n);
-      else setMessagesUnread(n);
-    },
-    [view],
-  );
+  const onUnreadChange = useCallback((n: number) => setMessagesUnread(n), []);
   const onConsumeInitialThread = useCallback(() => setInitialThreadId(null), []);
 
   useEffect(() => {
@@ -76,8 +65,14 @@ function CommunityPage() {
     const threadParam = params.get('thread');
     const channelParam = params.get('channel');
 
-    if (viewParam === 'messages' || viewParam === 'support') {
-      setView(viewParam);
+    if (viewParam === 'support') {
+      void navigate({
+        to: '/support',
+        search: threadParam ? { thread: threadParam } : undefined,
+        replace: true,
+      });
+    } else if (viewParam === 'messages') {
+      setView('messages');
       if (threadParam) setInitialThreadId(threadParam);
     } else if (channelParam) {
       const matched = channelGroups.flatMap((g) => g.channels).find((c) => c.id === channelParam);
@@ -111,7 +106,6 @@ function CommunityPage() {
     activeChannel: channel?.id ?? null,
     unread,
     messagesUnread: computedMessagesUnread,
-    supportUnread: computedSupportUnread,
     onSelectFeed: () => {
       setView('feed');
       setChannel(null);
@@ -119,10 +113,6 @@ function CommunityPage() {
     },
     onSelectMessages: () => {
       setView('messages');
-      setDrawer(false);
-    },
-    onSelectSupport: () => {
-      setView('support');
       setDrawer(false);
     },
     onSelectChannel: (c: Channel) => {
@@ -166,9 +156,9 @@ function CommunityPage() {
             <PanelLeft className="size-4" /> Channels
           </button>
         </div>
-        {view === 'messages' || view === 'support' ? (
+        {view === 'messages' ? (
           <Inbox
-            mode={view}
+            mode="messages"
             onUnreadChange={onUnreadChange}
             initialThreadId={initialThreadId}
             onConsumeInitialThread={onConsumeInitialThread}

@@ -118,6 +118,7 @@ const AUTH_ROUTES = new Set(['/login', '/signup']);
 const PAGE_PERMISSIONS: Record<string, string> = {
   '/courses': 'courses:read',
   '/community': 'community:read',
+  '/support': 'community:read',
   '/workshops': 'courses:read',
 };
 
