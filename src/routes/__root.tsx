@@ -173,7 +173,7 @@ function SessionRevokedDialog() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState(
-    'You were signed out because your account logged in on another device (maximum 2 active devices allowed).',
+    'You were signed out because your account logged in on another device (only 1 active device is allowed).',
   );
 
   useEffect(() => {
