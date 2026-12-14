@@ -27,6 +27,7 @@ export interface CourseLessonDetail {
   lastPositionSeconds?: number;
   progressPercent?: number;
   isCompleted: boolean;
+  isLocked?: boolean;
   resources: CourseResource[];
 }
 

@@ -10,6 +10,7 @@ import {
   Circle,
   Download,
   FileText,
+  Lock,
   Play,
   ShieldAlert,
   Upload,
@@ -56,10 +57,15 @@ function LessonPlayerPage() {
   const progressMutation = useUpdateLessonProgress(courseId);
 
   const allLessons = course?.modules.flatMap((m) => m.lessons) ?? [];
-  const activeIndex = Math.max(
+  const requestedIndex = allLessons.findIndex((l) => l.id === selectedLessonId);
+  const firstUnlockedIndex = Math.max(
     0,
-    allLessons.findIndex((l) => l.id === selectedLessonId),
+    allLessons.findIndex((l) => !l.isLocked && !l.isCompleted),
   );
+  const activeIndex =
+    requestedIndex >= 0 && !allLessons[requestedIndex]?.isLocked
+      ? requestedIndex
+      : firstUnlockedIndex;
   const currentLesson = allLessons[activeIndex] ?? allLessons[0];
   const { data: playback } = useLessonPlayback(courseId, currentLesson?.id);
 
@@ -206,7 +212,7 @@ function LessonPlayerPage() {
       segmentStart = video.paused || video.seeking ? null : now;
     };
 
-    const flushProgress = (keepalive = false) => {
+    const flushProgress = (keepalive = false, markCompleted = false) => {
       closeActiveSegment();
       const curPos = Number.isFinite(video.currentTime) ? Math.floor(video.currentTime) : lastPos;
       const dur =
@@ -214,7 +220,7 @@ function LessonPlayerPage() {
           ? Math.round(video.duration)
           : undefined;
 
-      if (pendingRanges.length === 0 && Math.abs(curPos - lastSyncedPos) < 2) {
+      if (!markCompleted && pendingRanges.length === 0 && Math.abs(curPos - lastSyncedPos) < 2) {
         return;
       }
 
@@ -228,6 +234,7 @@ function LessonPlayerPage() {
           watchedRanges: rangesToSend.length > 0 ? rangesToSend : undefined,
           lastPositionSeconds: curPos,
           durationSeconds: dur,
+          ...(markCompleted ? { isCompleted: true } : {}),
           keepalive,
         },
         {
@@ -284,7 +291,8 @@ function LessonPlayerPage() {
         updatedAt: Date.now(),
       });
     };
-    const onPauseOrEnded = () => flushProgress(false);
+    const onPause = () => flushProgress(false);
+    const onEnded = () => flushProgress(false, true);
     const onVisibilityChange = () => {
       if (document.visibilityState === 'hidden') flushProgress(true);
     };
@@ -293,8 +301,8 @@ function LessonPlayerPage() {
     video.addEventListener('seeking', onSeeking);
     video.addEventListener('seeked', onSeeked);
     video.addEventListener('timeupdate', onTimeUpdate);
-    video.addEventListener('pause', onPauseOrEnded);
-    video.addEventListener('ended', onPauseOrEnded);
+    video.addEventListener('pause', onPause);
+    video.addEventListener('ended', onEnded);
     document.addEventListener('visibilitychange', onVisibilityChange);
 
     const intervalId = window.setInterval(() => {
@@ -308,8 +316,8 @@ function LessonPlayerPage() {
       video.removeEventListener('seeking', onSeeking);
       video.removeEventListener('seeked', onSeeked);
       video.removeEventListener('timeupdate', onTimeUpdate);
-      video.removeEventListener('pause', onPauseOrEnded);
-      video.removeEventListener('ended', onPauseOrEnded);
+      video.removeEventListener('pause', onPause);
+      video.removeEventListener('ended', onEnded);
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, [currentLesson?.id, playback?.playbackUrl, session?.user.id, tampered]);
@@ -329,6 +337,11 @@ function LessonPlayerPage() {
       : undefined;
 
   const selectLesson = (lessonId: string) => {
+    const target = allLessons.find((l) => l.id === lessonId);
+    if (target?.isLocked) {
+      toast.info('Complete the previous lesson to 100% to unlock this lesson.');
+      return;
+    }
     void navigate({
       to: '/courses/$courseId/learn',
       params: { courseId: course.id },
@@ -508,11 +521,17 @@ function LessonPlayerPage() {
             {nextLesson && (
               <button
                 type="button"
-                aria-label="Next lesson"
+                aria-label={nextLesson.isLocked ? 'Next lesson locked' : 'Next lesson'}
                 onClick={() => selectLesson(nextLesson.id)}
-                className="absolute right-3 top-1/2 z-20 -translate-y-1/2 rounded-md bg-black/60 p-2 text-white hover:bg-black/80"
+                className={`absolute right-3 top-1/2 z-20 -translate-y-1/2 rounded-md bg-black/60 p-2 text-white hover:bg-black/80 ${
+                  nextLesson.isLocked ? 'opacity-60' : ''
+                }`}
               >
-                <ChevronRight className="size-4" />
+                {nextLesson.isLocked ? (
+                  <Lock className="size-4" />
+                ) : (
+                  <ChevronRight className="size-4" />
+                )}
               </button>
             )}
             {!sidebarOpen && (
@@ -671,13 +690,19 @@ function LessonPlayerPage() {
                             <li
                               key={lesson.id}
                               className={`flex items-center justify-between gap-2 px-4 py-2.5 transition-colors ${
-                                isActive ? 'bg-tint/60' : 'hover:bg-surface-2/40'
+                                lesson.isLocked
+                                  ? 'opacity-60'
+                                  : isActive
+                                    ? 'bg-tint/60'
+                                    : 'hover:bg-surface-2/40'
                               }`}
                             >
                               <button
                                 type="button"
                                 onClick={() => selectLesson(lesson.id)}
-                                className="flex min-w-0 flex-1 items-start gap-2.5 text-left"
+                                className={`flex min-w-0 flex-1 items-start gap-2.5 text-left ${
+                                  lesson.isLocked ? 'cursor-not-allowed' : ''
+                                }`}
                               >
                                 <span className="mt-0.5 text-xs font-semibold text-muted-foreground tabular-nums">
                                   {String(idx + 1).padStart(2, '0')}
@@ -691,8 +716,8 @@ function LessonPlayerPage() {
                                     {lesson.title}
                                   </div>
                                   <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-muted-foreground">
-                                    <span>Video</span>
-                                    {(lesson.progressPercent ?? 0) > 0 && (
+                                    <span>{lesson.isLocked ? 'Locked' : 'Video'}</span>
+                                    {!lesson.isLocked && (lesson.progressPercent ?? 0) > 0 && (
                                       <span className="font-semibold text-brand tabular-nums">
                                         • {lesson.progressPercent}%
                                       </span>
@@ -702,7 +727,14 @@ function LessonPlayerPage() {
                                   </div>
                                 </div>
                               </button>
-                              {ENABLE_MANUAL_COMPLETE ? (
+                              {lesson.isLocked ? (
+                                <span
+                                  aria-label="Locked"
+                                  className="shrink-0 p-1 text-muted-foreground"
+                                >
+                                  <Lock className="size-4" />
+                                </span>
+                              ) : ENABLE_MANUAL_COMPLETE ? (
                                 <button
                                   type="button"
                                   aria-label={
