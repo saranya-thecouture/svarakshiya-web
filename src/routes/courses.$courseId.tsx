@@ -7,6 +7,7 @@ import {
   Circle,
   Download,
   FileText,
+  Lock,
   PlayCircle,
 } from 'lucide-react';
 import { useState } from 'react';
@@ -48,9 +49,11 @@ function CourseDetailPage() {
     );
   }
 
+  const allLessons = course.modules.flatMap((m) => m.lessons);
   const firstIncompleteLesson =
-    course.modules.flatMap((m) => m.lessons).find((l) => !l.isCompleted) ??
-    course.modules[0]?.lessons[0];
+    allLessons.find((l) => !l.isCompleted && !l.isLocked) ??
+    allLessons.find((l) => !l.isLocked) ??
+    allLessons[0];
 
   const openLesson = (lessonId?: string) => {
     void navigate({
@@ -183,6 +186,8 @@ function CourseDetailPage() {
             {course.modules.map((mod) => {
               const isCollapsed = collapsed[mod.id] ?? false;
               const modDuration = mod.lessons.reduce((acc, l) => acc + l.durationSeconds, 0);
+              const modDone = mod.lessons.filter((l) => l.isCompleted).length;
+              const modProgress = mod.progressPercent ?? 0;
 
               return (
                 <div
@@ -203,6 +208,7 @@ function CourseDetailPage() {
                       <span className="truncate font-semibold text-foreground">{mod.title}</span>
                     </div>
                     <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                      <span className="font-semibold text-brand">{modProgress}%</span> • {modDone}/
                       {mod.lessons.length} {mod.lessons.length === 1 ? 'lecture' : 'lectures'} •{' '}
                       {formatDuration(modDuration)}
                     </span>
@@ -210,36 +216,82 @@ function CourseDetailPage() {
 
                   {!isCollapsed && (
                     <ul className="divide-y divide-border/70 border-t border-border/70">
-                      {mod.lessons.map((lesson) => (
-                        <li key={lesson.id}>
-                          <button
-                            type="button"
-                            onClick={() => openLesson(lesson.id)}
-                            className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-sm transition-colors hover:bg-surface-2/40"
-                          >
-                            <div className="flex min-w-0 items-center gap-3">
-                              {lesson.isCompleted ? (
-                                <CheckCircle2 className="size-4 shrink-0 text-success" />
-                              ) : (
-                                <Circle className="size-4 shrink-0 text-muted-foreground" />
-                              )}
-                              <PlayCircle className="size-4 shrink-0 text-muted-foreground" />
-                              <span className="truncate font-medium text-foreground">
-                                {lesson.title}
-                              </span>
-                            </div>
-                            <div className="flex shrink-0 items-center gap-3 text-xs text-muted-foreground tabular-nums">
-                              {lesson.resources.length > 0 && (
-                                <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-medium text-foreground">
-                                  <FileText className="size-3" />
-                                  Resources ({lesson.resources.length})
+                      {mod.lessons.map((lesson) => {
+                        const pct = lesson.isCompleted ? 100 : (lesson.progressPercent ?? 0);
+                        return (
+                          <li key={lesson.id}>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (lesson.isLocked) {
+                                  toast.info(
+                                    'Complete the previous lesson to 100% to unlock this lesson.',
+                                  );
+                                  return;
+                                }
+                                openLesson(lesson.id);
+                              }}
+                              className={`flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-sm transition-colors ${
+                                lesson.isLocked
+                                  ? 'cursor-not-allowed opacity-65 hover:bg-surface-2/20'
+                                  : 'hover:bg-surface-2/40'
+                              }`}
+                            >
+                              <div className="flex min-w-0 items-center gap-3">
+                                {lesson.isLocked ? (
+                                  <Lock className="size-4 shrink-0 text-muted-foreground" />
+                                ) : lesson.isCompleted ? (
+                                  <CheckCircle2 className="size-4 shrink-0 text-success" />
+                                ) : (
+                                  <Circle className="size-4 shrink-0 text-muted-foreground" />
+                                )}
+                                <PlayCircle className="size-4 shrink-0 text-muted-foreground" />
+                                <span className="truncate font-medium text-foreground">
+                                  {lesson.title}
                                 </span>
-                              )}
-                              <span>{formatDuration(lesson.durationSeconds)}</span>
-                            </div>
-                          </button>
-                        </li>
-                      ))}
+                              </div>
+                              <div className="flex shrink-0 items-center gap-3 text-xs text-muted-foreground tabular-nums">
+                                {lesson.resources.length > 0 && (
+                                  <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-medium text-foreground">
+                                    <FileText className="size-3" />
+                                    Resources ({lesson.resources.length})
+                                  </span>
+                                )}
+                                <span>{formatDuration(lesson.durationSeconds)}</span>
+                                {lesson.isLocked ? (
+                                  <span className="flex w-12 justify-end sm:w-[100px]">
+                                    <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                                      Locked
+                                    </span>
+                                  </span>
+                                ) : (
+                                  <span className="flex w-12 items-center justify-end gap-2 sm:w-[100px]">
+                                    <span className="hidden h-1.5 w-14 overflow-hidden rounded-full bg-surface-2 sm:inline-block">
+                                      <span
+                                        className={`block h-full rounded-full transition-all ${
+                                          lesson.isCompleted ? 'bg-success' : 'bg-brand'
+                                        }`}
+                                        style={{ width: `${pct}%` }}
+                                      />
+                                    </span>
+                                    <span
+                                      className={`w-9 text-right font-semibold ${
+                                        lesson.isCompleted
+                                          ? 'text-success'
+                                          : pct > 0
+                                            ? 'text-brand'
+                                            : 'text-muted-foreground'
+                                      }`}
+                                    >
+                                      {pct}%
+                                    </span>
+                                  </span>
+                                )}
+                              </div>
+                            </button>
+                          </li>
+                        );
+                      })}
                     </ul>
                   )}
                 </div>
