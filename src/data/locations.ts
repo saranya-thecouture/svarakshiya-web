@@ -1,0 +1,56 @@
+export const STATE_CITY_MAP: Record<string, string[]> = {
+  'Andhra Pradesh': ['Visakhapatnam', 'Vijayawada', 'Guntur', 'Tirupati', 'Kakinada', 'Other'],
+  'Arunachal Pradesh': ['Itanagar', 'Naharlagun', 'Pasighat', 'Other'],
+  Assam: ['Guwahati', 'Silchar', 'Dibrugarh', 'Jorhat', 'Other'],
+  Bihar: ['Patna', 'Gaya', 'Bhagalpur', 'Muzaffarpur', 'Other'],
+  Chandigarh: ['Chandigarh', 'Other'],
+  Chhattisgarh: ['Raipur', 'Bhilai', 'Bilaspur', 'Korba', 'Other'],
+  Delhi: ['New Delhi', 'North Delhi', 'South Delhi', 'East Delhi', 'West Delhi', 'Other'],
+  Goa: ['Panaji', 'Margao', 'Vasco da Gama', 'Mapusa', 'Other'],
+  Gujarat: ['Ahmedabad', 'Surat', 'Vadodara', 'Rajkot', 'Gandhinagar', 'Other'],
+  Haryana: ['Gurugram', 'Faridabad', 'Panipat', 'Ambala', 'Karnal', 'Other'],
+  'Himachal Pradesh': ['Shimla', 'Dharamshala', 'Mandi', 'Solan', 'Other'],
+  'Jammu and Kashmir': ['Srinagar', 'Jammu', 'Anantnag', 'Other'],
+  Jharkhand: ['Ranchi', 'Jamshedpur', 'Dhanbad', 'Bokaro', 'Other'],
+  Karnataka: ['Bengaluru', 'Mysuru', 'Mangaluru', 'Hubballi', 'Belagavi', 'Other'],
+  Kerala: ['Kochi', 'Thiruvananthapuram', 'Kozhikode', 'Thrissur', 'Kollam', 'Other'],
+  'Madhya Pradesh': ['Indore', 'Bhopal', 'Jabalpur', 'Gwalior', 'Ujjain', 'Other'],
+  Maharashtra: ['Mumbai', 'Pune', 'Nagpur', 'Nashik', 'Thane', 'Aurangabad', 'Other'],
+  Manipur: ['Imphal', 'Thoubal', 'Other'],
+  Meghalaya: ['Shillong', 'Tura', 'Other'],
+  Mizoram: ['Aizawl', 'Lunglei', 'Other'],
+  Nagaland: ['Kohima', 'Dimapur', 'Other'],
+  Odisha: ['Bhubaneswar', 'Cuttack', 'Rourkela', 'Puri', 'Other'],
+  Puducherry: ['Puducherry', 'Karaikal', 'Other'],
+  Punjab: ['Ludhiana', 'Amritsar', 'Jalandhar', 'Patiala', 'Mohali', 'Other'],
+  Rajasthan: ['Jaipur', 'Jodhpur', 'Udaipur', 'Kota', 'Ajmer', 'Other'],
+  Sikkim: ['Gangtok', 'Namchi', 'Other'],
+  'Tamil Nadu': [
+    'Chennai',
+    'Coimbatore',
+    'Madurai',
+    'Tiruchirappalli',
+    'Salem',
+    'Tiruppur',
+    'Erode',
+    'Vellore',
+    'Thoothukudi',
+    'Tirunelveli',
+    'Thanjavur',
+    'Nagercoil',
+    'Other',
+  ],
+  Telangana: ['Hyderabad', 'Warangal', 'Nizamabad', 'Karimnagar', 'Other'],
+  Tripura: ['Agartala', 'Udaipur', 'Other'],
+  'Uttar Pradesh': ['Lucknow', 'Noida', 'Ghaziabad', 'Kanpur', 'Varanasi', 'Agra', 'Other'],
+  Uttarakhand: ['Dehradun', 'Haridwar', 'Haldwani', 'Rishikesh', 'Other'],
+  'West Bengal': ['Kolkata', 'Siliguri', 'Howrah', 'Durgapur', 'Asansol', 'Other'],
+  Other: ['Other'],
+};
+
+export const STATES = Object.keys(STATE_CITY_MAP);
+
+export function getCitiesForState(state: string | null | undefined): string[] {
+  if (!state) return [];
+  return STATE_CITY_MAP[state] ?? ['Other'];
+}

@@ -210,8 +210,16 @@ export function SiteHeader() {
                 aria-label="Profile menu"
                 className="flex items-center gap-2 rounded-full p-1 pr-2 hover:bg-surface-2"
               >
-                <span className="flex size-8 items-center justify-center rounded-full bg-tint text-xs font-bold text-brand">
-                  {initials}
+                <span className="flex size-8 items-center justify-center overflow-hidden rounded-full bg-tint text-xs font-bold text-brand">
+                  {session?.user.avatarUrl ? (
+                    <img
+                      src={session.user.avatarUrl}
+                      alt={displayName}
+                      className="size-full object-cover"
+                    />
+                  ) : (
+                    initials
+                  )}
                 </span>
                 <span className="hidden text-sm font-semibold lg:inline">{displayName}</span>
                 <ChevronDown className="hidden size-4 text-muted-foreground lg:block" />
