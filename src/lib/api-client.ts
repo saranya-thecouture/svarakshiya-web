@@ -1,15 +1,26 @@
 import { env } from '@/config/env';
-import { getAuthSession, setAuthSession, type AuthSession } from '@/lib/auth-session';
+import {
+  SESSION_REVOKED_EVENT,
+  getAuthSession,
+  getDeviceInfo,
+  setAuthSession,
+  type AuthSession,
+} from '@/lib/auth-session';
 
-let refreshPromise: Promise<AuthSession | null> | null = null;
+let refreshPromise: Promise<{ session: AuthSession | null; revoked: boolean }> | null = null;
 
-async function refreshSession(): Promise<AuthSession | null> {
+function notifySessionRevoked(message?: string): void {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new CustomEvent(SESSION_REVOKED_EVENT, { detail: { message } }));
+}
+
+async function refreshSession(): Promise<{ session: AuthSession | null; revoked: boolean }> {
   if (refreshPromise) return refreshPromise;
 
   const current = getAuthSession();
   if (!current?.refreshToken) {
     setAuthSession(null);
-    return null;
+    return { session: null, revoked: false };
   }
 
   refreshPromise = (async () => {
@@ -17,11 +28,24 @@ async function refreshSession(): Promise<AuthSession | null> {
       const res = await fetch(`${env.apiUrl}/api/v1/auth/refresh`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ refreshToken: current.refreshToken }),
+        body: JSON.stringify({
+          refreshToken: current.refreshToken,
+          deviceInfo: getDeviceInfo(),
+        }),
       });
       if (!res.ok) {
-        setAuthSession(null);
-        return null;
+        const errBody = (await res.json().catch(() => ({}))) as {
+          error?: { code?: string; message?: string };
+        };
+        const isRevoked =
+          errBody.error?.code === 'SESSION_REVOKED' ||
+          errBody.error?.code === 'INVALID_REFRESH_TOKEN';
+        if (isRevoked) {
+          notifySessionRevoked(errBody.error?.message);
+        } else {
+          setAuthSession(null);
+        }
+        return { session: null, revoked: isRevoked };
       }
       const next = (await res.json()) as AuthSession;
       setAuthSession({
@@ -29,9 +53,9 @@ async function refreshSession(): Promise<AuthSession | null> {
         refreshToken: next.refreshToken,
         user: next.user,
       });
-      return next;
+      return { session: next, revoked: false };
     } catch {
-      return null;
+      return { session: null, revoked: false };
     } finally {
       refreshPromise = null;
     }
@@ -61,7 +85,16 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
   });
 
   if (res.status === 401 && session?.refreshToken) {
-    const refreshed = await refreshSession();
+    const errBody = (await res
+      .clone()
+      .json()
+      .catch(() => ({}))) as { error?: { code?: string; message?: string } };
+    if (errBody.error?.code === 'SESSION_REVOKED') {
+      notifySessionRevoked(errBody.error.message);
+      throw new Error(errBody.error.message ?? 'Session revoked');
+    }
+
+    const { session: refreshed } = await refreshSession();
     if (refreshed?.accessToken) {
       res = await fetch(`${env.apiUrl}${path}`, {
         ...init,
@@ -71,7 +104,13 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
   }
 
   if (res.status === 401) {
-    throw new Error('Unauthorized');
+    const errBody = (await res.json().catch(() => ({}))) as {
+      error?: { code?: string; message?: string };
+    };
+    if (errBody.error?.code === 'SESSION_REVOKED') {
+      notifySessionRevoked(errBody.error.message);
+    }
+    throw new Error(errBody.error?.message ?? 'Unauthorized');
   }
 
   const data = (await res.json().catch(() => ({}))) as {

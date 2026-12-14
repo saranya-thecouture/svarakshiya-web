@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { env, isLovableMode } from '@/config/env';
-import { setAuthSession, useAuthSession } from '@/lib/auth-session';
+import { getDeviceInfo, setAuthSession, useAuthSession } from '@/lib/auth-session';
 import { authResponseMock } from '@/mocks/auth.mock';
 import type { paths } from '@/types/api';
 
@@ -53,7 +53,10 @@ export function useLogin() {
             : { username: body.identifier },
         );
       }
-      return post<AuthResponse>('/api/v1/auth/login', body);
+      return post<AuthResponse>('/api/v1/auth/login', {
+        ...body,
+        deviceInfo: body.deviceInfo ?? getDeviceInfo(),
+      });
     },
     onSuccess: (res) => {
       setAuthSession({
@@ -100,7 +103,10 @@ export function useGoogleLogin() {
         await delay();
         return authResponseMock();
       }
-      return post<AuthResponse>('/api/v1/auth/google', body);
+      return post<AuthResponse>('/api/v1/auth/google', {
+        ...body,
+        deviceInfo: body.deviceInfo ?? getDeviceInfo(),
+      });
     },
     onSuccess: (res) => {
       setAuthSession({
