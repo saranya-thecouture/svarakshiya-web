@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Svarakshiya — Architecture, Tech Stack, Scaling & Budget Blueprint</title>
+  <style>
+    :root {
+      --bg: #0f0b0e;
+      --surface: #181216;
+      --surface-2: #221a20;
+      --border: #33262f;
+      --text: #f7f2f5;
+      --muted: #b5a3ae;
+      --brand: #b8336a;
+      --brand-soft: rgba(184, 51, 106, 0.16);
+      --brand-2: #e06d9a;
+      --green: #22c55e;
+      --green-soft: rgba(34, 197, 94, 0.14);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --blue: #38bdf8;
+      --blue-soft: rgba(56, 189, 248, 0.14);
+      --purple: #a78bfa;
+      --purple-soft: rgba(167, 139, 250, 0.14);
+      --red: #f87171;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+
+    html.light {
+      --bg: #fbf8fa;
+      --surface: #ffffff;
+      --surface-2: #f4edf1;
+      --border: #e5d8df;
+      --text: #1f141a;
+      --muted: #6b5662;
+      --brand: #a32559;
+      --brand-soft: rgba(163, 37, 89, 0.1);
+      --brand-2: #be3b71;
+      --green: #16a34a;
+      --green-soft: rgba(22, 163, 74, 0.1);
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.1);
+      --blue: #0284c7;
+      --blue-soft: rgba(2, 132, 199, 0.1);
+      --purple: #7c3aed;
+      --purple-soft: rgba(124, 58, 237, 0.1);
+      --red: #dc2626;
+      --shadow: 0 10px 26px rgba(31, 20, 26, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 20px 18px 64px;
+    }
+
+    /* Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: color-mix(in srgb, var(--bg) 88%, transparent);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 12px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--brand);
+      box-shadow: 0 0 0 4px var(--brand-soft);
+    }
+    .brand-title {
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: -0.01em;
+    }
+    .brand-sub {
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .pill-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .pill-btn:hover { border-color: var(--brand); }
+    .pill-btn.active {
+      background: var(--brand);
+      border-color: var(--brand);
+      color: #fff;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 16px 0 4px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+    .tab-btn {
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: var(--muted);
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 0.15s, border-color 0.15s;
+    }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active {
+      color: var(--brand-2);
+      border-bottom-color: var(--brand);
+    }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    /* Hero & Cards */
+    .hero {
+      background: linear-gradient(135deg, var(--surface) 0%, var(--surface-2) 100%);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px;
+      margin-bottom: 22px;
+      box-shadow: var(--shadow);
+    }
+    .hero h1 {
+      margin: 0 0 8px;
+      font-size: clamp(22px, 3vw, 30px);
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+    }
+    .hero p {
+      margin: 0;
+      color: var(--muted);
+      max-width: 78ch;
+      font-size: 14px;
+    }
+
+    .grid {
+      display: grid;
+      gap: 16px;
+    }
+    .grid-2 { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+    .grid-3 { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+    .grid-4 { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+    }
+    .card h3 {
+      margin: 0 0 6px;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .card p { margin: 0; font-size: 13px; color: var(--muted); }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .badge-brand { background: var(--brand-soft); color: var(--brand-2); }
+    .badge-green { background: var(--green-soft); color: var(--green); }
+    .badge-amber { background: var(--amber-soft); color: var(--amber); }
+    .badge-blue { background: var(--blue-soft); color: var(--blue); }
+    .badge-purple { background: var(--purple-soft); color: var(--purple); }
+
+    .kpi-value {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin: 6px 0 2px;
+      font-variant-numeric: tabular-nums;
+    }
+    .kpi-sub { font-size: 12px; color: var(--muted); }
+
+    /* Simulator */
+    .sim-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    .slider-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+    .slider-group label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+    .slider-group input[type="range"] {
+      width: 100%;
+      accent-color: var(--brand);
+      cursor: pointer;
+    }
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--surface);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      padding: 12px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      background: var(--surface-2);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    tr:last-child td { border-bottom: none; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+
+    /* Charts */
+    .chart-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      margin-top: 16px;
+    }
+    .bar-track {
+      height: 22px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      overflow: hidden;
+      display: flex;
+      margin: 12px 0;
+      border: 1px solid var(--border);
+    }
+    .bar-seg { height: 100%; transition: width 0.3s ease; }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .legend-dot { width: 10px; height: 10px; border-radius: 3px; }
+
+    /* SVG Diagram */
+    .diagram-wrap {
+      overflow-x: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+
+    .stage-pill {
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      font-size: 12.5px;
+    }
+    .stage-pill strong { display: block; margin-bottom: 3px; font-size: 13px; }
+
+    .list {
+      margin: 8px 0 0;
+      padding-left: 18px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .list li { margin-bottom: 5px; }
+    .list li strong { color: var(--text); }
+
+    .callout {
+      border-left: 3px solid var(--brand);
+      background: var(--brand-soft);
+      padding: 12px 14px;
+      border-radius: 0 10px 10px 0;
+      font-size: 13px;
+      margin-top: 14px;
+    }
+
+    .section-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin: 22px 0 12px;
+      letter-spacing: -0.01em;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-dot"></div>
+        <div>
+          <div class="brand-title">Svarakshiya Institute of Fashion Academy</div>
+          <div class="brand-sub">Architecture, Stack, Scaling &amp; Budget Blueprint</div>
+        </div>
+      </div>
+      <div class="controls">
+        <button id="currUsd" class="pill-btn active" onclick="setCurrency('USD')">USD ($)</button>
+        <button id="currInr" class="pill-btn" onclick="setCurrency('INR')">INR (₹)</button>
+        <button id="themeBtn" class="pill-btn" onclick="toggleTheme()">Light Mode</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <h1>Full Technical &amp; Scaling Blueprint</h1>
+      <p>
+        An interactive overview of Svarakshiya's decoupled LMS + Community architecture, engineering methodologies,
+        hosting &amp; streaming choices, monthly budget by active user base, and how the infrastructure evolves graphically as traffic scales.
+      </p>
+    </section>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" onclick="switchTab('budget', this)">1. Budget &amp; User Scale Simulator</button>
+      <button class="tab-btn" onclick="switchTab('scaling', this)">2. Scaling Graph &amp; Architecture</button>
+      <button class="tab-btn" onclick="switchTab('stack', this)">3. Tech Stack &amp; Choices</button>
+      <button class="tab-btn" onclick="switchTab('methods', this)">4. Methodologies &amp; Security</button>
+    </nav>
+
+    <!-- TAB 1: BUDGET SIMULATOR -->
+    <section id="tab-budget" class="panel active">
+      <div class="sim-box">
+        <div class="preset-row">
+          <span style="font-size:12px;color:var(--muted);align-self:center;margin-right:4px;">Quick Presets:</span>
+          <button class="pill-btn" onclick="applyPreset(100, 3)">MVP / Beta (100 users)</button>
+          <button class="pill-btn" onclick="applyPreset(500, 4)">Launch (500 users)</button>
+          <button class="pill-btn" onclick="applyPreset(2500, 5)">Growing (2,500 users)</button>
+          <button class="pill-btn" onclick="applyPreset(10000, 5)">Scale (10,000 users)</button>
+          <button class="pill-btn" onclick="applyPreset(35000, 6)">High Scale (35,000 users)</button>
+        </div>
+
+        <div class="slider-row">
+          <div class="slider-group">
+            <label>
+              <span>Monthly Active Learners</span>
+              <span id="usersLabel" style="color:var(--brand-2);">500 users</span>
+            </label>
+            <input id="usersSlider" type="range" min="50" max="50000" step="50" value="500" oninput="recalc()" />
+          </div>
+          <div class="slider-group">
+            <label>
+              <span>Avg. Video Hours Watched / User / Month</span>
+              <span id="hoursLabel" style="color:var(--brand-2);">4 hrs/mo</span>
+            </label>
+            <input id="hoursSlider" type="range" min="1" max="15" step="1" value="4" oninput="recalc()" />
+          </div>
+        </div>
+
+        <div class="grid grid-4">
+          <div class="card">
+            <h3>Estimated Monthly Cost <span id="stageBadge" class="badge badge-green">Launch</span></h3>
+            <div id="kpiTotal" class="kpi-value">$46</div>
+            <div id="kpiTotalSub" class="kpi-sub">All infrastructure combined</div>
+          </div>
+          <div class="card">
+            <h3>Cost per Active User</h3>
+            <div id="kpiPerUser" class="kpi-value">$0.09</div>
+            <div class="kpi-sub">Drops as fixed tiers amortize</div>
+          </div>
+          <div class="card">
+            <h3>Est. Video Bandwidth</h3>
+            <div id="kpiBandwidth" class="kpi-value">1.2 TB</div>
+            <div id="kpiBandwidthSub" class="kpi-sub">~600 MB/hr (720p/1080p HLS)</div>
+          </div>
+          <div class="card">
+            <h3>Recommended API Host</h3>
+            <div id="kpiApiHost" class="kpi-value" style="font-size:18px;margin-top:10px;">Dedicated Node</div>
+            <div id="kpiApiNote" class="kpi-sub">Needed for live WebSockets</div>
+          </div>
+        </div>
+
+        <div class="chart-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <strong style="font-size:14px;">Monthly Cost Share Breakdown</strong>
+            <span id="dominantNote" style="font-size:12px;color:var(--muted);"></span>
+          </div>
+          <div id="costBar" class="bar-track"></div>
+          <div class="legend">
+            <span class="legend-item"><span class="legend-dot" style="background:var(--brand)"></span>Frontend (Vercel)</span>
+            <span class="legend-item"><span class="legend-dot" style="background:var(--blue)"></span>Backend API + WS</span>
+            <span class="legend-item"><span class="legend-dot" style="background:var(--green)"></span>PostgreSQL + Storage (Supabase)</span>
+            <span class="legend-item"><span class="legend-dot" style="background:var(--amber)"></span>Video Streaming (Bunny Stream)</span>
+            <span class="legend-item"><span class="legend-dot" style="background:var(--purple)"></span>Email (OTP) + Redis</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Component</th>
+              <th>Provider / Service</th>
+              <th>Selected Tier at This Scale</th>
+              <th>Why / Trigger</th>
+              <th class="num">Est. Cost / Mo</th>
+            </tr>
+          </thead>
+          <tbody id="budgetRows"></tbody>
+        </table>
+      </div>
+
+      <div id="scaleAlert" class="callout"></div>
+    </section>
+
+    <!-- TAB 2: SCALING GRAPH & ARCHITECTURE -->
+    <section id="tab-scaling" class="panel">
+      <div class="card">
+        <h3>Cost Growth Curve Across User Tiers <span class="badge badge-brand">Interactive Graph</span></h3>
+        <p>Shows how fixed infrastructure (DB, Hosting, API) stays flat early on while Video CDN bandwidth scales linearly with watch-hours.</p>
+        <div class="diagram-wrap" style="margin-top:14px;">
+          <svg id="scalingCurveSvg" viewBox="0 0 860 320" style="width:100%;min-width:620px;height:auto;display:block;"></svg>
+        </div>
+      </div>
+
+      <h2 class="section-title">System Architecture Flow (Current + Scale Evolution)</h2>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 920 340" style="width:100%;min-width:680px;height:auto;display:block;">
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#b8336a" />
+            </marker>
+          </defs>
+
+          <!-- Clients -->
+          <rect x="20" y="35" width="175" height="90" rx="12" fill="var(--surface-2)" stroke="var(--brand)" stroke-width="1.5"/>
+          <text x="107" y="64" text-anchor="middle" fill="var(--text)" font-size="13" font-weight="700">Web App (React + Vite)</text>
+          <text x="107" y="84" text-anchor="middle" fill="var(--muted)" font-size="11">Hosted on Vercel Edge CDN</text>
+          <text x="107" y="102" text-anchor="middle" fill="var(--brand-2)" font-size="11">HLS.js + TanStack Query</text>
+
+          <rect x="20" y="175" width="175" height="80" rx="12" fill="var(--surface-2)" stroke="var(--border)" stroke-dasharray="5 4"/>
+          <text x="107" y="205" text-anchor="middle" fill="var(--text)" font-size="13" font-weight="700">Future Mobile App</text>
+          <text x="107" y="225" text-anchor="middle" fill="var(--muted)" font-size="11">Flutter / React Native</text>
+          <text x="107" y="241" text-anchor="middle" fill="var(--muted)" font-size="10">(Same REST + OpenAPI)</text>
+
+          <!-- API -->
+          <rect x="270" y="75" width="210" height="145" rx="14" fill="var(--surface-2)" stroke="var(--blue)" stroke-width="1.6"/>
+          <text x="375" y="104" text-anchor="middle" fill="var(--text)" font-size="14" font-weight="700">svarakshiya-core API</text>
+          <text x="375" y="124" text-anchor="middle" fill="var(--blue)" font-size="11">Node 22 + Fastify 5 + Zod</text>
+          <text x="375" y="146" text-anchor="middle" fill="var(--muted)" font-size="11">• RBAC &amp; Rank Gating</text>
+          <text x="375" y="164" text-anchor="middle" fill="var(--muted)" font-size="11">• 1-Device JWT Sessions</text>
+          <text x="375" y="182" text-anchor="middle" fill="var(--muted)" font-size="11">• Signed URL Minting</text>
+          <text x="375" y="200" text-anchor="middle" fill="var(--muted)" font-size="11">• Community WS / Polling</text>
+
+          <!-- DB & Redis -->
+          <rect x="560" y="25" width="165" height="90" rx="12" fill="var(--surface-2)" stroke="var(--green)" stroke-width="1.5"/>
+          <text x="642" y="54" text-anchor="middle" fill="var(--text)" font-size="13" font-weight="700">PostgreSQL 16</text>
+          <text x="642" y="73" text-anchor="middle" fill="var(--green)" font-size="11">Supabase Managed DB</text>
+          <text x="642" y="92" text-anchor="middle" fill="var(--muted)" font-size="10">Drizzle ORM + PgBouncer</text>
+
+          <rect x="560" y="135" width="165" height="78" rx="12" fill="var(--surface-2)" stroke="var(--purple)" stroke-dasharray="5 4"/>
+          <text x="642" y="162" text-anchor="middle" fill="var(--text)" font-size="13" font-weight="700">Redis + Email Queue</text>
+          <text x="642" y="180" text-anchor="middle" fill="var(--purple)" font-size="11">OTPs • Rate Limits • Cache</text>
+          <text x="642" y="196" text-anchor="middle" fill="var(--muted)" font-size="10">Resend / SES Mailer</text>
+
+          <!-- Storage & Video -->
+          <rect x="560" y="232" width="165" height="82" rx="12" fill="var(--surface-2)" stroke="var(--amber)" stroke-width="1.5"/>
+          <text x="642" y="260" text-anchor="middle" fill="var(--text)" font-size="13" font-weight="700">Object Storage (S3)</text>
+          <text x="642" y="279" text-anchor="middle" fill="var(--amber)" font-size="11">Supabase S3 / MinIO</text>
+          <text x="642" y="296" text-anchor="middle" fill="var(--muted)" font-size="10">PDFs, Avatars, Post Images</text>
+
+          <rect x="765" y="120" width="135" height="110" rx="12" fill="var(--surface-2)" stroke="var(--amber)" stroke-width="1.6"/>
+          <text x="832" y="150" text-anchor="middle" fill="var(--text)" font-size="13" font-weight="700">Bunny Stream</text>
+          <text x="832" y="170" text-anchor="middle" fill="var(--amber)" font-size="11">Global HLS CDN</text>
+          <text x="832" y="190" text-anchor="middle" fill="var(--muted)" font-size="10">Token-Auth V2</text>
+          <text x="832" y="206" text-anchor="middle" fill="var(--muted)" font-size="10">Direct TUS Upload</text>
+
+          <!-- Arrows -->
+          <line x1="195" y1="80" x2="266" y2="125" stroke="var(--brand)" stroke-width="1.8" marker-end="url(#arrow)"/>
+          <line x1="195" y1="215" x2="266" y2="170" stroke="var(--muted)" stroke-width="1.4" stroke-dasharray="4 4" marker-end="url(#arrow)"/>
+          <line x1="480" y1="115" x2="556" y2="75" stroke="var(--brand)" stroke-width="1.8" marker-end="url(#arrow)"/>
+          <line x1="480" y1="150" x2="556" y2="172" stroke="var(--purple)" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#arrow)"/>
+          <line x1="480" y1="188" x2="556" y2="268" stroke="var(--amber)" stroke-width="1.8" marker-end="url(#arrow)"/>
+          <line x1="480" y1="145" x2="760" y2="150" stroke="var(--amber)" stroke-width="1.6" marker-end="url(#arrow)"/>
+        </svg>
+      </div>
+
+      <h2 class="section-title">What Happens As Users Scale?</h2>
+      <div class="grid grid-4">
+        <div class="stage-pill">
+          <span class="badge badge-green" style="margin-bottom:6px;">Stage 1 • 0–500 Users</span>
+          <strong>MVP &amp; Early Cohort</strong>
+          Vercel Hobby/Pro + Supabase Free/Pro + Bunny PAYG. Keep `USE_POLLING` for community until API moves off serverless.
+        </div>
+        <div class="stage-pill">
+          <span class="badge badge-blue" style="margin-bottom:6px;">Stage 2 • 500–2,500 Users</span>
+          <strong>Live Academy Launch</strong>
+          Upgrade Supabase to Pro ($25, zero DB sleep) + move `svarakshiya-core` to a persistent Node host (Railway/Fly/Render) for WebSockets.
+        </div>
+        <div class="stage-pill">
+          <span class="badge badge-amber" style="margin-bottom:6px;">Stage 3 • 2,500–15,000 Users</span>
+          <strong>Caching &amp; Pooling</strong>
+          Add Redis (OTP storage, rate limiting, hot course/feed cache) + Supabase PgBouncer connection pooling + larger Postgres compute.
+        </div>
+        <div class="stage-pill">
+          <span class="badge badge-purple" style="margin-bottom:6px;">Stage 4 • 15,000–50,000+</span>
+          <strong>Read Replicas &amp; Mobile</strong>
+          Postgres Read Replicas for course/feed reads, BullMQ worker for email/video/cleanup jobs, and launch Flutter/RN mobile app.
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: TECH STACK -->
+    <section id="tab-stack" class="panel">
+      <div class="grid grid-2">
+        <div class="card">
+          <h3>Frontend — <code>svarakshiya-web</code> <span class="badge badge-brand">React + Vite SPA</span></h3>
+          <ul class="list">
+            <li><strong>Stack:</strong> React 19, Vite 8, TypeScript, TanStack Router &amp; Query, Tailwind CSS v4, Radix UI, HLS.js, tus-js-client.</li>
+            <li><strong>Why chosen:</strong> Fast SPA with zero SSR/hydration complexity; backend is decoupled for future mobile apps anyway.</li>
+            <li><strong>Rejected:</strong> Next.js (unnecessary SSR overhead for an authenticated LMS).</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Backend — <code>svarakshiya-core</code> <span class="badge badge-blue">Node 22 + Fastify 5</span></h3>
+          <ul class="list">
+            <li><strong>Stack:</strong> Node.js 22.23.5, Fastify 5, Zod 4, Drizzle ORM, <code>jose</code> JWT, Google OAuth, Bun (package manager only).</li>
+            <li><strong>Why chosen:</strong> Modular Monolith in TypeScript; Zod schemas auto-generate <code>openapi.json</code> → typed FE client.</li>
+            <li><strong>Rejected:</strong> Express (no native OpenAPI), Prisma (heavy Rust binary), Go/Python (2nd language slows small team), Microservices (premature).</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Database &amp; Storage <span class="badge badge-green">Supabase PostgreSQL + S3</span></h3>
+          <ul class="list">
+            <li><strong>Stack:</strong> PostgreSQL 16 (Drizzle ORM + SQL migrations), S3-compatible bucket for PDFs/avatars/images, Docker + MinIO locally.</li>
+            <li><strong>Why chosen:</strong> Complex RBAC, enrollments, progress tracking, and community DMs map cleanly to relational SQL + JSONB.</li>
+            <li><strong>Rejected:</strong> MongoDB (weak multi-table RBAC joins), MySQL (weaker CTE/JSONB ergonomics).</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Video Streaming &amp; Media <span class="badge badge-amber">Bunny Stream (HLS)</span></h3>
+          <ul class="list">
+            <li><strong>Stack:</strong> Bunny Stream adaptive HLS + Token-Auth V2 signed URLs + TUS resumable admin uploads + user watermark overlay.</li>
+            <li><strong>Why chosen:</strong> Backend checks RBAC + sequential lesson lock first, then mints short-lived signed HLS URLs.</li>
+            <li><strong>Rejected:</strong> YouTube Unlisted/Private (no RBAC / shareable links), Raw S3 MP4 (easy download, no adaptive bitrate).</li>
+          </ul>
+        </div>
+      </div>
+
+      <h2 class="section-title">Upcoming Additions (Next in Backlog)</h2>
+      <div class="grid grid-3">
+        <div class="card">
+          <h3>Transactional Email <span class="badge badge-purple">Planned 6.1</span></h3>
+          <p>Resend or SMTP provider in <code>svarakshiya-core</code> for branded verification emails, password resets, and tier notifications.</p>
+        </div>
+        <div class="card">
+          <h3>Signup Email OTP <span class="badge badge-purple">Planned 6.2</span></h3>
+          <p>Verify newly registering email/password users via 6-digit OTP before activating accounts, blocking fake signups.</p>
+        </div>
+        <div class="card">
+          <h3>Multi-Track Course Sets <span class="badge badge-amber">Planned 6.3</span></h3>
+          <p>Scope rank access per program track (e.g., Tailoring vs. Folk Art) so Bronze in one track doesn't unlock another.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: METHODOLOGIES -->
+    <section id="tab-methods" class="panel">
+      <div class="grid grid-2">
+        <div class="card">
+          <h3>API-First &amp; Contract Sync</h3>
+          <ul class="list">
+            <li><strong>Single Source of Truth:</strong> Zod schemas in Fastify generate <code>openapi.json</code>.</li>
+            <li><strong>Type-Safe Client:</strong> <code>openapi-typescript</code> generates <code>api.d.ts</code> in <code>svarakshiya-web</code>, preventing FE/BE drift.</li>
+            <li><strong>Mobile-Ready:</strong> Future Flutter / React Native app consumes the exact same REST + JWT endpoints.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>RBAC, Sessions &amp; Content Security</h3>
+          <ul class="list">
+            <li><strong>Rank Ladder:</strong> Default (0) → Bronze (10) → Silver (20) → Gold (30) → Platinum (40) → Diamond (50) → Support (60) → Admin (100).</li>
+            <li><strong>Strict 1-Device Limit:</strong> New login revokes previous refresh token; older device shows forced sign-out modal.</li>
+            <li><strong>Sequential Lesson Lock:</strong> Learners must reach 100% on lesson <em>N</em> before unlocking lesson <em>N+1</em> (Staff/Admin bypass).</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Data Safety &amp; Storage Hygiene</h3>
+          <ul class="list">
+            <li><strong>Soft-Delete Only:</strong> Core tables use <code>deleted_at</code> timestamps rather than destructive hard deletes.</li>
+            <li><strong>Presigned S3 Uploads:</strong> Browser uploads directly to S3/MinIO or Bunny via TUS — heavy files never proxy through the Node API.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Developer Workflow &amp; CI/CD</h3>
+          <ul class="list">
+            <li><strong>Polyrepo Separation:</strong> <code>svarakshiya-core</code> and <code>svarakshiya-web</code> deploy independently with zero monorepo coupling.</li>
+            <li><strong>Quality Gates:</strong> Husky pre-commit + lint-staged (Prettier, ESLint, <code>tsc --noEmit</code>) + Preview &amp; Production environments.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let currency = 'USD';
+    const INR_RATE = 85;
+
+    function fmt(usd) {
+      if (currency === 'INR') {
+        const inr = Math.round(usd * INR_RATE);
+        return '₹' + inr.toLocaleString('en-IN');
+      }
+      return usd < 10 && usd % 1 !== 0 ? '$' + usd.toFixed(2) : '$' + Math.round(usd).toLocaleString('en-US');
+    }
+
+    function setCurrency(c) {
+      currency = c;
+      document.getElementById('currUsd').classList.toggle('active', c === 'USD');
+      document.getElementById('currInr').classList.toggle('active', c === 'INR');
+      recalc();
+      drawCurve();
+    }
+
+    function toggleTheme() {
+      const isLight = document.documentElement.classList.toggle('light');
+      document.getElementById('themeBtn').textContent = isLight ? 'Dark Mode' : 'Light Mode';
+    }
+
+    function switchTab(id, btn) {
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + id).classList.add('active');
+      btn.classList.add('active');
+      if (id === 'scaling') drawCurve();
+    }
+
+    function applyPreset(u, h) {
+      document.getElementById('usersSlider').value = u;
+      document.getElementById('hoursSlider').value = h;
+      recalc();
+    }
+
+    function computeModel(users, hrsPerUser) {
+      // ~0.6 GB per hour of adaptive 720p/1080p HLS streaming
+      const bandwidthGB = users * hrsPerUser * 0.6;
+      const storageGB = 50 + Math.min(500, Math.round(users * 0.02));
+
+      // Frontend (Vercel)
+      const feCost = users <= 250 ? 0 : 20 + Math.max(0, Math.floor((users - 5000) / 10000) * 15);
+      const feTier = users <= 250 ? 'Vercel Hobby (Free)' : 'Vercel Pro ($20/mo + edge)';
+
+      // Backend API
+      let apiCost = 0, apiHost = 'Vercel Serverless', apiTier = 'Vercel Free/Pro', apiNote = 'No persistent WebSockets';
+      if (users > 300 && users <= 3000) {
+        apiCost = 10;
+        apiHost = 'Railway / Render';
+        apiTier = '1x Node Instance (1GB RAM)';
+        apiNote = 'Enables live WebSockets';
+      } else if (users > 3000 && users <= 15000) {
+        apiCost = 35;
+        apiHost = '2x Node Instances';
+        apiTier = '2x Containers + Load Balancer';
+        apiNote = 'Zero-downtime + WS';
+      } else if (users > 15000) {
+        apiCost = 95;
+        apiHost = 'Auto-Scale Cluster';
+        apiTier = '3-4x Node + Worker Queue';
+        apiNote = 'API + Background Workers';
+      }
+
+      // Database & Object Storage (Supabase)
+      let dbCost = 0, dbTier = 'Supabase Free (500MB)';
+      if (users > 200 && users <= 4000) {
+        dbCost = 25;
+        dbTier = 'Supabase Pro (8GB DB, 250GB egress)';
+      } else if (users > 4000 && users <= 15000) {
+        dbCost = 75;
+        dbTier = 'Supabase Pro + Small Compute + PgBouncer';
+      } else if (users > 15000) {
+        dbCost = 185;
+        dbTier = 'Supabase Medium Compute + Read Replica';
+      }
+
+      // Video Streaming (Bunny Stream: $0.01/GB storage + ~$0.01/GB CDN avg)
+      const bunnyRaw = storageGB * 0.01 + bandwidthGB * 0.01;
+      const bunnyCost = Math.max(1, bunnyRaw);
+      const bunnyTier = `${(bandwidthGB / 1000).toFixed(1)} TB CDN + ${storageGB} GB storage`;
+
+      // Email (OTP) + Redis
+      let extraCost = 0, extraTier = 'Resend Free (3k/mo) • No Redis';
+      if (users > 2500 && users <= 15000) {
+        extraCost = 25;
+        extraTier = 'Resend Pro ($20) + Upstash Redis ($5)';
+      } else if (users > 15000) {
+        extraCost = 55;
+        extraTier = 'Resend/SES ($25) + Managed Redis ($30)';
+      }
+
+      const total = feCost + apiCost + dbCost + bunnyCost + extraCost;
+      let stage = 'MVP / Beta', badgeClass = 'badge-green', alert = 'Supabase Free pauses after 7 days of inactivity — upgrade to Supabase Pro ($25/mo) before welcoming paying students.';
+      if (users > 250 && users <= 2500) {
+        stage = 'Launch / Growth'; badgeClass = 'badge-blue';
+        alert = 'Key Milestone: Move svarakshiya-core from Vercel Serverless to a persistent Node host (~$10/mo) so Community WebSockets work live without 4s polling.';
+      } else if (users > 2500 && users <= 15000) {
+        stage = 'Scale'; badgeClass = 'badge-amber';
+        alert = 'Key Milestone: Enable PgBouncer connection pooling + Redis caching for OTPs, rate-limiting, and course catalog reads so Postgres CPU stays low.';
+      } else if (users > 15000) {
+        stage = 'High Scale'; badgeClass = 'badge-purple';
+        alert = 'Key Milestone: Video CDN bandwidth is now the largest line item. Add a Postgres Read Replica and move email/cleanup jobs to a background worker.';
+      }
+
+      return {
+        users, hrsPerUser, bandwidthGB, storageGB,
+        feCost, feTier, apiCost, apiHost, apiTier, apiNote,
+        dbCost, dbTier, bunnyCost, bunnyTier, extraCost, extraTier,
+        total, stage, badgeClass, alert
+      };
+    }
+
+    function recalc() {
+      const users = Number(document.getElementById('usersSlider').value);
+      const hrs = Number(document.getElementById('hoursSlider').value);
+      document.getElementById('usersLabel').textContent = users.toLocaleString() + ' users';
+      document.getElementById('hoursLabel').textContent = hrs + ' hrs/mo';
+
+      const m = computeModel(users, hrs);
+      document.getElementById('kpiTotal').textContent = fmt(m.total);
+      document.getElementById('kpiPerUser').textContent = fmt(m.total / users);
+      document.getElementById('kpiBandwidth').textContent = m.bandwidthGB >= 1000
+        ? (m.bandwidthGB / 1000).toFixed(2) + ' TB'
+        : Math.round(m.bandwidthGB) + ' GB';
+      document.getElementById('kpiApiHost').textContent = m.apiHost;
+      document.getElementById('kpiApiNote').textContent = m.apiNote;
+
+      const badge = document.getElementById('stageBadge');
+      badge.textContent = m.stage;
+      badge.className = 'badge ' + m.badgeClass;
+
+      const pct = v => ((v / Math.max(1, m.total)) * 100).toFixed(1) + '%';
+      document.getElementById('costBar').innerHTML = `
+        <div class="bar-seg" style="width:${pct(m.feCost)};background:var(--brand)" title="Frontend"></div>
+        <div class="bar-seg" style="width:${pct(m.apiCost)};background:var(--blue)" title="Backend API"></div>
+        <div class="bar-seg" style="width:${pct(m.dbCost)};background:var(--green)" title="Database"></div>
+        <div class="bar-seg" style="width:${pct(m.bunnyCost)};background:var(--amber)" title="Video Streaming"></div>
+        <div class="bar-seg" style="width:${pct(m.extraCost)};background:var(--purple)" title="Email & Redis"></div>
+      `;
+
+      const videoShare = Math.round((m.bunnyCost / Math.max(1, m.total)) * 100);
+      document.getElementById('dominantNote').textContent = `Video CDN is ${videoShare}% of total spend`;
+
+      const rows = [
+        ['Frontend SPA', 'Vercel', m.feTier, 'Commercial team deploys + global edge', m.feCost],
+        ['Backend API + WS', m.apiHost, m.apiTier, m.apiNote, m.apiCost],
+        ['Database + Files', 'Supabase (Postgres + S3)', m.dbTier, 'Never pauses on Pro; pooling at scale', m.dbCost],
+        ['Video Streaming', 'Bunny Stream (HLS)', m.bunnyTier, 'Pay-as-you-go (~$0.01/GB CDN & storage)', m.bunnyCost],
+        ['Email OTP + Cache', 'Resend + Upstash Redis', m.extraTier, 'Signup OTPs, rate-limiting & hot cache', m.extraCost],
+      ];
+      document.getElementById('budgetRows').innerHTML = rows.map(r => `
+        <tr>
+          <td><strong>${r[0]}</strong></td>
+          <td>${r[1]}</td>
+          <td>${r[2]}</td>
+          <td style="color:var(--muted)">${r[3]}</td>
+          <td class="num">${fmt(r[4])}</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('scaleAlert').innerHTML = `<strong>Scaling Trigger:</strong> ${m.alert}`;
+    }
+
+    function drawCurve() {
+      const svg = document.getElementById('scalingCurveSvg');
+      if (!svg) return;
+      const hrs = Number(document.getElementById('hoursSlider').value);
+      const points = [100, 500, 1500, 5000, 10000, 20000, 35000, 50000];
+      const models = points.map(u => computeModel(u, hrs));
+      const maxTotal = Math.max(...models.map(m => m.total), 100);
+
+      const padL = 70, padR = 25, padT = 25, padB = 45;
+      const w = 860 - padL - padR, h = 320 - padT - padB;
+
+      const xPos = i => padL + (i / (points.length - 1)) * w;
+      const yPos = v => padT + h - (v / maxTotal) * h;
+
+      let grid = '';
+      for (let t = 0; t <= 4; t++) {
+        const val = (maxTotal * t) / 4;
+        const y = yPos(val);
+        grid += `<line x1="${padL}" y1="${y}" x2="${padL + w}" y2="${y}" stroke="var(--border)" stroke-dasharray="3 3"/>`;
+        grid += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" fill="var(--muted)" font-size="11">${fmt(val)}</text>`;
+      }
+
+      const totalPath = models.map((m, i) => `${i === 0 ? 'M' : 'L'} ${xPos(i)} ${yPos(m.total)}`).join(' ');
+      const videoPath = models.map((m, i) => `${i === 0 ? 'M' : 'L'} ${xPos(i)} ${yPos(m.bunnyCost)}`).join(' ');
+      const infraPath = models.map((m, i) => `${i === 0 ? 'M' : 'L'} ${xPos(i)} ${yPos(m.total - m.bunnyCost)}`).join(' ');
+
+      const dots = models.map((m, i) => `
+        <circle cx="${xPos(i)}" cy="${yPos(m.total)}" r="4.5" fill="var(--brand)" stroke="var(--surface)" stroke-width="2"/>
+        <text x="${xPos(i)}" y="${padT + h + 20}" text-anchor="middle" fill="var(--muted)" font-size="11">${m.users >= 1000 ? (m.users/1000)+'k' : m.users}</text>
+      `).join('');
+
+      svg.innerHTML = `
+        ${grid}
+        <path d="${infraPath}" fill="none" stroke="var(--blue)" stroke-width="2.5" stroke-dasharray="5 4"/>
+        <path d="${videoPath}" fill="none" stroke="var(--amber)" stroke-width="2.5"/>
+        <path d="${totalPath}" fill="none" stroke="var(--brand)" stroke-width="3"/>
+        ${dots}
+        <text x="${padL + w/2}" y="310" text-anchor="middle" fill="var(--muted)" font-size="11">Monthly Active Learners</text>
+        <g transform="translate(${padL + 10}, 12)">
+          <rect width="12" height="3" y="4" fill="var(--brand)"/><text x="18" y="9" fill="var(--text)" font-size="11">Total Monthly Cost</text>
+          <rect width="12" height="3" x="140" y="4" fill="var(--amber)"/><text x="158" y="9" fill="var(--text)" font-size="11">Video CDN (Bunny)</text>
+          <rect width="12" height="3" x="285" y="4" fill="var(--blue)"/><text x="303" y="9" fill="var(--text)" font-size="11">Core Infra (API + DB + Hosting)</text>
+        </g>
+      `;
+    }
+
+    recalc();
+    drawCurve();
+  </script>
+</body>
+</html>
