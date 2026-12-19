@@ -13,6 +13,7 @@ import { useState } from 'react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import type { Channel } from '@/data/community';
 import { useChannelGroups } from '@/hooks/useCommunity';
+import { useFeatureFlag } from '@/hooks/useAppConfig';
 import { useUI } from '@/components/layout/ui-context';
 
 export type CommunityView = 'feed' | 'messages';
@@ -97,22 +98,24 @@ export function CommunitySidebar(p: Props) {
         >
           <Compass className="size-[18px] shrink-0" /> {!c && 'Feed'}
         </button>
-        <button
-          type="button"
-          onClick={p.onSelectMessages}
-          className={`${tabCls(p.view === 'messages')} relative`}
-          title="Messages"
-        >
-          <MessageSquare className="size-[18px] shrink-0" />
-          {!c && <span className="flex-1 text-left">Messages</span>}
-          {p.messagesUnread > 0 && (
-            <span
-              className={`flex size-5 items-center justify-center rounded-full bg-destructive text-[10px] font-bold text-destructive-foreground tabular-nums ${c ? 'absolute right-1 top-0.5 size-4' : ''}`}
-            >
-              {p.messagesUnread}
-            </span>
-          )}
-        </button>
+        {useFeatureFlag('dm_enabled', true) && (
+          <button
+            type="button"
+            onClick={p.onSelectMessages}
+            className={`${tabCls(p.view === 'messages')} relative`}
+            title="Messages"
+          >
+            <MessageSquare className="size-[18px] shrink-0" />
+            {!c && <span className="flex-1 text-left">Messages</span>}
+            {p.messagesUnread > 0 && (
+              <span
+                className={`flex size-5 items-center justify-center rounded-full bg-destructive text-[10px] font-bold text-destructive-foreground tabular-nums ${c ? 'absolute right-1 top-0.5 size-4' : ''}`}
+              >
+                {p.messagesUnread}
+              </span>
+            )}
+          </button>
+        )}
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-3 py-2">

@@ -3,6 +3,7 @@ import { Bell, BookOpen, ChevronDown, Headset, Menu, ShieldCheck, Users } from '
 import { useState, type ComponentType } from 'react';
 import { isLovableMode } from '@/config/env';
 import { useAuthSession, useLogout } from '@/hooks/useAuth';
+import { useFeatureFlag } from '@/hooks/useAppConfig';
 import {
   useMarkAllNotificationsRead,
   useMarkNotificationRead,
@@ -45,8 +46,11 @@ function NavTabs({
 }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const session = useAuthSession();
+  const supportEnabled = useFeatureFlag('support_chat_enabled', true);
   const isAdmin = Boolean(session?.user.permissions?.includes('admin:access'));
-  const visibleNav = NAV.filter((item) => !item.requiresAdmin || isAdmin);
+  const visibleNav = NAV.filter(
+    (item) => (!item.requiresAdmin || isAdmin) && (item.to !== '/support' || supportEnabled),
+  );
   const base = vertical
     ? 'flex w-full items-center gap-3 rounded-lg px-3 py-3 text-sm font-bold uppercase tracking-wide'
     : 'relative flex h-[68px] flex-col items-center justify-center gap-1 px-3 text-[11px] font-bold uppercase tracking-wide transition-colors';
