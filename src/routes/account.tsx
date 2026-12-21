@@ -38,7 +38,7 @@ import {
 } from '@/hooks/useProfile';
 
 export const Route = createFileRoute('/account')({
-  head: () => ({ meta: [{ title: 'My Account — Svarakshiya Institute of Fashion Academy' }] }),
+  head: () => ({ meta: [{ title: 'My Account — Svarakshiya Institute of Fashion Technology' }] }),
   component: AccountPage,
 });
 

@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { BRAND_NAME } from '@/config/brand';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -206,7 +207,7 @@ export function Feed({ channel, onBack }: { channel: Channel | null; onBack: () 
                 <Sparkles className="size-3.5" /> Svarakshiya Community
               </span>
               <h1 className="mt-3 text-xl font-extrabold tracking-tight sm:text-2xl">
-                Welcome to Svarakshiya Institute of Fashion Academy
+                Welcome to {BRAND_NAME}
               </h1>
               <p className="mt-1.5 max-w-xl text-sm text-muted-foreground">
                 Ask pattern drafting &amp; fit questions, share your stitched garments, and connect
