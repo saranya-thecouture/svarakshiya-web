@@ -19,7 +19,10 @@ export function CourseCard({ course }: { course: Course }) {
       return;
     }
     if (course.action === 'unlock') {
-      openDialog('upgrade', `${course.title} — ${course.price ?? ''}`);
+      void navigate({
+        to: '/checkout',
+        search: { courseId: course.id, courseTitle: course.title },
+      });
       return;
     }
     void navigate({ to: '/courses/$courseId', params: { courseId: course.id } });
