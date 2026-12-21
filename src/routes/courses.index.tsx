@@ -10,7 +10,7 @@ import { DEFAULT_FILTERS, filterCourses, type CourseFilters } from '@/lib/course
 export const Route = createFileRoute('/courses/')({
   head: () => ({
     meta: [
-      { title: 'Courses & Workshops — Svarakshiya Institute of Fashion Academy' },
+      { title: 'Courses & Workshops — Svarakshiya Institute of Fashion Technology' },
       {
         name: 'description',
         content:
@@ -18,7 +18,7 @@ export const Route = createFileRoute('/courses/')({
       },
       {
         property: 'og:title',
-        content: 'Courses & Workshops — Svarakshiya Institute of Fashion Academy',
+        content: 'Courses & Workshops — Svarakshiya Institute of Fashion Technology',
       },
       {
         property: 'og:description',

@@ -4,7 +4,7 @@ import { Inbox } from '@/components/messages/Inbox';
 
 export const Route = createFileRoute('/support')({
   head: () => ({
-    meta: [{ title: 'Support — Svarakshiya Institute of Fashion Academy' }],
+    meta: [{ title: 'Support — Svarakshiya Institute of Fashion Technology' }],
   }),
   component: SupportPage,
 });
