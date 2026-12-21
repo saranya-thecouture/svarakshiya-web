@@ -4,6 +4,7 @@ import { useState, type ComponentType } from 'react';
 import { isLovableMode } from '@/config/env';
 import { useAuthSession, useLogout } from '@/hooks/useAuth';
 import { useFeatureFlag } from '@/hooks/useAppConfig';
+import { BRAND_NAME } from '@/config/brand';
 import {
   useMarkAllNotificationsRead,
   useMarkNotificationRead,
@@ -138,7 +139,7 @@ export function SiteHeader() {
               </div>
             </SheetContent>
           </Sheet>
-          <Link to="/courses" aria-label="Svarakshiya Institute of Fashion Technology home">
+          <Link to="/courses" aria-label={`${BRAND_NAME} home`}>
             <Brand />
           </Link>
         </div>

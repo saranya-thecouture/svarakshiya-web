@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router';
 import { Ruler, Scissors, Users } from 'lucide-react';
 import { Brand } from '@/components/layout/Brand';
 import { ThemeIconButton } from '@/components/layout/ThemeToggle';
+import { BRAND_NAME } from '@/config/brand';
 
 const ATELIER_HIGHLIGHTS = [
   {
@@ -30,7 +31,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
       </div>
       {children}
       <p className="mt-6 text-center text-xs text-muted-foreground">
-        © 2026 Svarakshiya Institute of Fashion Technology. All rights reserved.
+        © 2026 {BRAND_NAME}. All rights reserved.
       </p>
     </main>
   );
