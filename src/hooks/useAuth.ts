@@ -29,12 +29,14 @@ async function post<T>(path: string, body: unknown): Promise<T> {
   });
   const data = (await res.json().catch(() => ({}))) as {
     message?: string;
-    error?: { message?: string };
+    error?: { code?: string; message?: string };
   };
   if (!res.ok) {
-    throw new Error(
+    const err = new Error(
       data.error?.message ?? data.message ?? 'Something went wrong. Please try again.',
-    );
+    ) as Error & { code?: string };
+    err.code = data.error?.code;
+    throw err;
   }
   return data as T;
 }
@@ -104,6 +106,34 @@ export function useGoogleLogin() {
         return authResponseMock();
       }
       return post<AuthResponse>('/api/v1/auth/google', {
+        ...body,
+        deviceInfo: body.deviceInfo ?? getDeviceInfo(),
+      });
+    },
+    onSuccess: (res) => {
+      setAuthSession({
+        accessToken: res.accessToken,
+        refreshToken: res.refreshToken,
+        user: res.user,
+      });
+      void qc.invalidateQueries();
+    },
+  });
+}
+
+export function useGoogleLink() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: {
+      idToken: string;
+      password: string;
+      deviceInfo?: string;
+    }): Promise<AuthResponse> => {
+      if (isLovableMode) {
+        await delay();
+        return authResponseMock();
+      }
+      return post<AuthResponse>('/api/v1/auth/google/link', {
         ...body,
         deviceInfo: body.deviceInfo ?? getDeviceInfo(),
       });
