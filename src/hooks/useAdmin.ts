@@ -631,6 +631,20 @@ export function useAdminRbacMutations() {
     void queryClient.invalidateQueries({ queryKey: ['admin', 'roles'] });
   };
 
+  const createUser = useMutation({
+    mutationFn: (body: {
+      email: string;
+      firstName?: string;
+      lastName?: string;
+      roleSlugs: string[];
+    }) =>
+      apiFetch<{ user: AdminUser }>('/api/v1/admin/users', {
+        method: 'POST',
+        body: JSON.stringify(body),
+      }),
+    onSuccess: invalidate,
+  });
+
   const updateUserRoles = useMutation({
     mutationFn: ({ userId, roleSlugs }: { userId: string; roleSlugs: string[] }) =>
       apiFetch(`/api/v1/admin/users/${encodeURIComponent(userId)}/roles`, {
@@ -658,5 +672,5 @@ export function useAdminRbacMutations() {
     onSuccess: invalidate,
   });
 
-  return { updateUserRoles, updateUserStatus, updateRolePermissions };
+  return { createUser, updateUserRoles, updateUserStatus, updateRolePermissions };
 }

@@ -1,11 +1,22 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { Check, KeyRound, Search, Shield, UserCheck, UserX, Users } from 'lucide-react';
+import {
+  Check,
+  KeyRound,
+  Search,
+  Shield,
+  UserCheck,
+  UserPlus,
+  UserX,
+  Users,
+  X,
+} from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { useAuthSession } from '@/hooks/useAuth';
 import {
   useAdminRbac,
@@ -279,13 +290,157 @@ function RolePermissionsCard({
   );
 }
 
+function OnboardUserCard({
+  allRoles,
+  onCreate,
+  onClose,
+  creating,
+}: {
+  allRoles: AdminRoleRbac[];
+  onCreate: (input: {
+    email: string;
+    firstName?: string;
+    lastName?: string;
+    roleSlugs: string[];
+  }) => Promise<boolean>;
+  onClose: () => void;
+  creating: boolean;
+}) {
+  const defaultRoleSlug = allRoles.some((r) => r.slug === 'bronze')
+    ? 'bronze'
+    : (allRoles[0]?.slug ?? 'default');
+  const [email, setEmail] = useState('');
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [selectedSlugs, setSelectedSlugs] = useState<string[]>([defaultRoleSlug]);
+
+  const toggleSlug = (slug: string) => {
+    setSelectedSlugs((prev) =>
+      prev.includes(slug) ? prev.filter((s) => s !== slug) : [...prev, slug],
+    );
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email.trim() || selectedSlugs.length === 0) return;
+    const ok = await onCreate({
+      email: email.trim(),
+      firstName: firstName.trim() || undefined,
+      lastName: lastName.trim() || undefined,
+      roleSlugs: selectedSlugs,
+    });
+    if (ok) {
+      setEmail('');
+      setFirstName('');
+      setLastName('');
+    }
+  };
+
+  return (
+    <Card className="border-brand/30 bg-card p-4">
+      <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-bold text-foreground">Pre-onboard User</h3>
+            <p className="text-xs text-muted-foreground">
+              Add a user by email and assign their role before they sign in. Google OAuth will
+              auto-link and fill missing profile details on first login.
+            </p>
+          </div>
+          <Button type="button" variant="ghost" size="icon" onClick={onClose}>
+            <X className="size-4" />
+          </Button>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-3">
+          <div className="space-y-1">
+            <Label htmlFor="onboard-email" className="text-xs">
+              Email *
+            </Label>
+            <Input
+              id="onboard-email"
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="student@gmail.com"
+            />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="onboard-first-name" className="text-xs">
+              First Name (optional)
+            </Label>
+            <Input
+              id="onboard-first-name"
+              value={firstName}
+              onChange={(e) => setFirstName(e.target.value)}
+              placeholder="Auto-filled on Google login"
+            />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="onboard-last-name" className="text-xs">
+              Last Name (optional)
+            </Label>
+            <Input
+              id="onboard-last-name"
+              value={lastName}
+              onChange={(e) => setLastName(e.target.value)}
+              placeholder="Optional"
+            />
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <Label className="text-xs">Assign Roles *</Label>
+          <div className="flex flex-wrap gap-2">
+            {allRoles.map((r) => {
+              const active = selectedSlugs.includes(r.slug);
+              return (
+                <button
+                  key={r.slug}
+                  type="button"
+                  onClick={() => toggleSlug(r.slug)}
+                  className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs transition-colors ${
+                    active
+                      ? 'border-brand bg-tint font-bold text-brand'
+                      : 'border-border bg-surface-2 font-medium text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  {active && <Check className="size-3" />}
+                  {r.name}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="flex items-center justify-end gap-2">
+          <Button type="button" variant="ghost" size="sm" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            size="sm"
+            disabled={creating || !email.trim() || selectedSlugs.length === 0}
+          >
+            <UserPlus className="mr-1.5 size-3.5" />
+            {creating ? 'Onboarding...' : 'Onboard User'}
+          </Button>
+        </div>
+      </form>
+    </Card>
+  );
+}
+
 function AdminUsersPage() {
   const session = useAuthSession();
   const { data: usersData, isLoading: usersLoading } = useAdminUsers();
   const { data: rbacData, isLoading: rbacLoading } = useAdminRbac();
-  const { updateUserRoles, updateUserStatus, updateRolePermissions } = useAdminRbacMutations();
+  const { createUser, updateUserRoles, updateUserStatus, updateRolePermissions } =
+    useAdminRbacMutations();
 
   const [subTab, setSubTab] = useState<'users' | 'roles'>('users');
+  const [onboarding, setOnboarding] = useState(false);
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState<string>('all');
 
@@ -305,6 +460,22 @@ function AdminUsersPage() {
       );
     });
   }, [users, search, roleFilter]);
+
+  const handleCreateUser = async (input: {
+    email: string;
+    firstName?: string;
+    lastName?: string;
+    roleSlugs: string[];
+  }): Promise<boolean> => {
+    try {
+      await createUser.mutateAsync(input);
+      toast.success(`Onboarded ${input.email}`);
+      return true;
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to onboard user');
+      return false;
+    }
+  };
 
   const handleSaveRoles = async (userId: string, roleSlugs: string[]) => {
     try {
@@ -379,33 +550,52 @@ function AdminUsersPage() {
                 className="pl-9"
               />
             </div>
-            <div className="flex flex-wrap gap-1.5">
+            <Button
+              type="button"
+              size="sm"
+              variant={onboarding ? 'outline' : 'default'}
+              onClick={() => setOnboarding((v) => !v)}
+            >
+              <UserPlus className="mr-1.5 size-3.5" />
+              {onboarding ? 'Close' : 'Onboard User'}
+            </Button>
+          </div>
+
+          {onboarding && (
+            <OnboardUserCard
+              allRoles={allRoles}
+              onCreate={handleCreateUser}
+              onClose={() => setOnboarding(false)}
+              creating={createUser.isPending}
+            />
+          )}
+
+          <div className="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              onClick={() => setRoleFilter('all')}
+              className={`h-8 rounded-full border px-3 text-xs ${
+                roleFilter === 'all'
+                  ? 'border-brand bg-tint font-bold text-brand'
+                  : 'border-border bg-surface-2 font-medium text-foreground'
+              }`}
+            >
+              All
+            </button>
+            {allRoles.map((r) => (
               <button
+                key={r.slug}
                 type="button"
-                onClick={() => setRoleFilter('all')}
+                onClick={() => setRoleFilter(r.slug)}
                 className={`h-8 rounded-full border px-3 text-xs ${
-                  roleFilter === 'all'
+                  roleFilter === r.slug
                     ? 'border-brand bg-tint font-bold text-brand'
                     : 'border-border bg-surface-2 font-medium text-foreground'
                 }`}
               >
-                All
+                {r.name}
               </button>
-              {allRoles.map((r) => (
-                <button
-                  key={r.slug}
-                  type="button"
-                  onClick={() => setRoleFilter(r.slug)}
-                  className={`h-8 rounded-full border px-3 text-xs ${
-                    roleFilter === r.slug
-                      ? 'border-brand bg-tint font-bold text-brand'
-                      : 'border-border bg-surface-2 font-medium text-foreground'
-                  }`}
-                >
-                  {r.name}
-                </button>
-              ))}
-            </div>
+            ))}
           </div>
 
           {usersLoading || rbacLoading ? (
