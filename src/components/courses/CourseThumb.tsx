@@ -9,6 +9,7 @@ const LABELS: Record<ThumbArt, [string, string]> = {
   tape: ['BUST LINE', 'NOTCH'],
   boutique: ['GRAINLINE', 'NOTCH'],
   collar: ['CENTER FRONT ON FOLD', 'NOTCH'],
+  custom: ['COURSE COVER', 'SVARAKSHIYA'],
 };
 
 function Art({ art }: { art: ThumbArt }) {
@@ -108,37 +109,56 @@ function Art({ art }: { art: ThumbArt }) {
           <path className={soft} strokeDasharray="4 4" d="M140 40 V150" />
         </g>
       );
+    case 'custom':
+      return null;
   }
 }
 
-export function CourseThumb({ art, locked }: { art: ThumbArt; locked?: boolean }) {
+export function CourseThumb({
+  art,
+  locked,
+  customArtUrl,
+}: {
+  art: ThumbArt;
+  locked?: boolean;
+  customArtUrl?: string;
+}) {
   const [a, b] = LABELS[art];
   return (
     <div className="relative aspect-video overflow-hidden bg-surface-2 drafting-grid">
-      <svg viewBox="0 0 280 158" className="absolute inset-0 size-full" aria-hidden="true">
-        <Art art={art} />
-        <text
-          x="12"
-          y="20"
-          className="fill-muted-foreground"
-          fontSize="7"
-          fontWeight="700"
-          letterSpacing="1.4"
-        >
-          {a}
-        </text>
-        <text
-          x="268"
-          y="150"
-          textAnchor="end"
-          className="fill-muted-foreground"
-          fontSize="7"
-          fontWeight="700"
-          letterSpacing="1.4"
-        >
-          {b}
-        </text>
-      </svg>
+      {art === 'custom' && customArtUrl ? (
+        <img
+          src={customArtUrl}
+          alt=""
+          className="absolute inset-0 size-full object-cover"
+          loading="lazy"
+        />
+      ) : (
+        <svg viewBox="0 0 280 158" className="absolute inset-0 size-full" aria-hidden="true">
+          <Art art={art} />
+          <text
+            x="12"
+            y="20"
+            className="fill-muted-foreground"
+            fontSize="7"
+            fontWeight="700"
+            letterSpacing="1.4"
+          >
+            {a}
+          </text>
+          <text
+            x="268"
+            y="150"
+            textAnchor="end"
+            className="fill-muted-foreground"
+            fontSize="7"
+            fontWeight="700"
+            letterSpacing="1.4"
+          >
+            {b}
+          </text>
+        </svg>
+      )}
       {locked && (
         <div className="absolute inset-0 flex items-center justify-center bg-overlay">
           <span className="flex size-12 items-center justify-center rounded-full bg-card text-foreground shadow-md">

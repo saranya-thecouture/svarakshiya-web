@@ -51,6 +51,7 @@ export interface CourseDetail {
   completedLessons: number;
   totalDurationSeconds: number;
   art: ThumbArt;
+  customArtUrl?: string;
   mentor?: string;
   badge?: string;
   modules: CourseModuleDetail[];

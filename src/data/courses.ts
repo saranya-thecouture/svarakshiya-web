@@ -10,7 +10,8 @@ export type Duration =
   | '1 - 3 hours (Live Masterclass)'
   | '3 - 6 hours'
   | '6 - 10 hours';
-export type ThumbArt = 'kurti' | 'vault' | 'blouse' | 'sleeve' | 'tape' | 'boutique' | 'collar';
+export type ThumbArt =
+  'kurti' | 'vault' | 'blouse' | 'sleeve' | 'tape' | 'boutique' | 'collar' | 'custom';
 export type CourseAction = 'masterclass' | 'bonus' | 'continue' | 'start' | 'unlock';
 
 export interface Course {
@@ -24,6 +25,7 @@ export interface Course {
   cta: string;
   action: CourseAction;
   art: ThumbArt;
+  customArtUrl?: string;
   badge?: string;
   isNew?: boolean;
   progress?: number;
