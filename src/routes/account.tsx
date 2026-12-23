@@ -446,7 +446,7 @@ function AccountPage() {
                               value={lastName}
                               onChange={(e) => setLastName(e.target.value)}
                               maxLength={50}
-                              placeholder="Rambhilash"
+                              placeholder="The Couture"
                             />
                           </div>
                         </div>

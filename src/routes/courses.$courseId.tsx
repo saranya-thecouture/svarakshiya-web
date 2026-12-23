@@ -13,7 +13,6 @@ import {
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { CourseThumb } from '@/components/courses/CourseThumb';
-import { SiteFooter } from '@/components/layout/SiteFooter';
 import { Button } from '@/components/ui/button';
 import { SHOW_COURSE_RESOURCES } from '@/config/features';
 import { fetchAttachmentSignedUrl, useCourseDetail } from '@/hooks/useCourses';
@@ -302,7 +301,6 @@ function CourseDetailPage() {
           </div>
         </section>
       </main>
-      <SiteFooter />
     </>
   );
 }

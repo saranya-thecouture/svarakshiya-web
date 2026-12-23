@@ -20,7 +20,6 @@ import {
 } from '@/components/ui/accordion';
 import { useBonuses, useMasterclass } from '@/hooks/useWorkshops';
 import { LiveBanner } from '@/components/community/LiveBanner';
-import { SiteFooter } from '@/components/layout/SiteFooter';
 
 export const Route = createFileRoute('/workshops')({
   head: () => ({
@@ -224,7 +223,6 @@ function WorkshopsPage() {
           </aside>
         </div>
       </main>
-      <SiteFooter />
     </>
   );
 }
