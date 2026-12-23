@@ -13,7 +13,6 @@ import {
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { CourseThumb } from '@/components/courses/CourseThumb';
-import { SiteFooter } from '@/components/layout/SiteFooter';
 import { Button } from '@/components/ui/button';
 import { SHOW_COURSE_RESOURCES } from '@/config/features';
 import { fetchAttachmentSignedUrl, useCourseDetail } from '@/hooks/useCourses';
@@ -85,7 +84,7 @@ function CourseDetailPage() {
         <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
           <div className="grid items-center gap-6 md:grid-cols-[320px_1fr]">
             <div className="overflow-hidden rounded-xl border border-border">
-              <CourseThumb art={course.art} />
+              <CourseThumb art={course.art} customArtUrl={course.customArtUrl} />
             </div>
             <div className="min-w-0">
               <Link
@@ -302,7 +301,6 @@ function CourseDetailPage() {
           </div>
         </section>
       </main>
-      <SiteFooter />
     </>
   );
 }

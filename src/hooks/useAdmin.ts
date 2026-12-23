@@ -51,11 +51,13 @@ export interface AdminCourse {
     program?: string;
     cta?: string;
     art?: ThumbArt;
+    customArtUrl?: string;
     badge?: string;
     isNew?: boolean;
     price?: string;
     mentor?: string;
   };
+  customArtPreviewUrl?: string;
   resources: AdminResource[];
   modules: AdminModule[];
 }
@@ -346,6 +348,31 @@ export function useAdminCourseMutations() {
     onSuccess: invalidate,
   });
 
+  const uploadCourseCover = useMutation({
+    mutationFn: async (file: File) => {
+      const mimeType = file.type || 'image/jpeg';
+      const presign = await apiFetch<{ uploadUrl: string; objectKey: string; bucket: string }>(
+        '/api/v1/admin/courses/cover-presign',
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            fileName: file.name,
+            mimeType,
+          }),
+        },
+      );
+      const putRes = await fetch(presign.uploadUrl, {
+        method: 'PUT',
+        headers: { 'Content-Type': mimeType },
+        body: file,
+      });
+      if (!putRes.ok) {
+        throw new Error(`Cover upload failed (${putRes.status})`);
+      }
+      return { objectKey: presign.objectKey };
+    },
+  });
+
   return {
     createCourse,
     updateCourse,
@@ -360,6 +387,7 @@ export function useAdminCourseMutations() {
     reorderLessons,
     attachResource,
     deleteResource,
+    uploadCourseCover,
   };
 }
 

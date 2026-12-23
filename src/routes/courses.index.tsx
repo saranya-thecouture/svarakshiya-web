@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { EmptyState } from '@/components/common/EmptyState';
 import { CourseCard } from '@/components/courses/CourseCard';
 import { CoursesToolbar } from '@/components/courses/CoursesToolbar';
-import { SiteFooter } from '@/components/layout/SiteFooter';
 import { useCourses } from '@/hooks/useCourses';
 import { DEFAULT_FILTERS, filterCourses, type CourseFilters } from '@/lib/course-filters';
 
@@ -59,7 +58,6 @@ function CoursesPage() {
           </>
         )}
       </main>
-      <SiteFooter />
     </>
   );
 }

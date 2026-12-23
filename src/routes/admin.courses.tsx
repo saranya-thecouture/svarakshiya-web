@@ -41,7 +41,89 @@ export const Route = createFileRoute('/admin/courses')({
   component: AdminCoursesPage,
 });
 
-const ART_OPTIONS = ['kurti', 'vault', 'blouse', 'sleeve', 'tape', 'boutique', 'collar'] as const;
+const ART_OPTIONS = [
+  'kurti',
+  'vault',
+  'blouse',
+  'sleeve',
+  'tape',
+  'boutique',
+  'collar',
+  'custom',
+] as const;
+
+type ArtOption = (typeof ART_OPTIONS)[number];
+
+function CoverArtField({
+  art,
+  onArtChange,
+  customArtUrl,
+  previewUrl,
+  onUploadFile,
+  isUploading,
+  inputId,
+}: {
+  art: ArtOption;
+  onArtChange: (art: ArtOption) => void;
+  customArtUrl: string;
+  previewUrl: string | null;
+  onUploadFile: (file: File) => void;
+  isUploading: boolean;
+  inputId: string;
+}) {
+  return (
+    <div className="space-y-2">
+      <div className="space-y-1">
+        <Label>Cover Art</Label>
+        <Select value={art} onValueChange={(v) => onArtChange(v as ArtOption)}>
+          <SelectTrigger>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {ART_OPTIONS.map((a) => (
+              <SelectItem key={a} value={a}>
+                {a}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      {art === 'custom' && (
+        <div className="space-y-2 rounded-lg border border-border bg-secondary/20 p-2.5">
+          <Label htmlFor={inputId} className="text-xs">
+            Upload Cover Image
+          </Label>
+          <Input
+            id={inputId}
+            type="file"
+            accept="image/*"
+            disabled={isUploading}
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) onUploadFile(file);
+            }}
+            className="h-9 cursor-pointer text-xs file:mr-2 file:rounded file:border-0 file:bg-brand/15 file:px-2 file:py-1 file:text-xs file:font-semibold file:text-brand"
+          />
+          {isUploading && (
+            <p className="text-[11px] text-muted-foreground">Uploading cover image...</p>
+          )}
+          {previewUrl && (
+            <div className="overflow-hidden rounded-md border border-border">
+              <img
+                src={previewUrl}
+                alt="Custom cover preview"
+                className="h-24 w-full object-cover"
+              />
+            </div>
+          )}
+          {!isUploading && customArtUrl && (
+            <p className="truncate text-[11px] text-muted-foreground">Saved key: {customArtUrl}</p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
 
 function AdminCoursesPage() {
   const { data: coursesData, isLoading } = useAdminCourses();
@@ -67,8 +149,21 @@ function AdminCoursesPage() {
   const [newDesc, setNewDesc] = useState('');
   const [newRank, setNewRank] = useState('10');
   const [newStatus, setNewStatus] = useState<'draft' | 'published' | 'archived'>('published');
-  const [newArt, setNewArt] = useState<(typeof ART_OPTIONS)[number]>('kurti');
+  const [newArt, setNewArt] = useState<ArtOption>('kurti');
+  const [newCustomArtUrl, setNewCustomArtUrl] = useState('');
+  const [newCustomArtPreview, setNewCustomArtPreview] = useState<string | null>(null);
   const [newMentor, setNewMentor] = useState('Saranya Rambhilash');
+
+  const handleNewCoverUpload = async (file: File) => {
+    try {
+      const res = await mutations.uploadCourseCover.mutateAsync(file);
+      setNewCustomArtUrl(res.objectKey);
+      setNewCustomArtPreview(URL.createObjectURL(file));
+      toast.success('Cover image uploaded');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to upload cover image');
+    }
+  };
 
   const handleCreateCourse = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -79,11 +174,18 @@ function AdminCoursesPage() {
         description: newDesc.trim() || null,
         minRoleRank: Number(newRank) || 10,
         status: newStatus,
-        metadata: { art: newArt, mentor: newMentor.trim() || undefined },
+        metadata: {
+          art: newArt,
+          mentor: newMentor.trim() || undefined,
+          customArtUrl: newArt === 'custom' && newCustomArtUrl ? newCustomArtUrl : undefined,
+        },
       })) as { course: AdminCourse };
       toast.success('Course created');
       setNewTitle('');
       setNewDesc('');
+      setNewArt('kurti');
+      setNewCustomArtUrl('');
+      setNewCustomArtPreview(null);
       setCreatingCourse(false);
       setSelectedId(res.course.id);
     } catch (err) {
@@ -178,24 +280,15 @@ function AdminCoursesPage() {
               </div>
             </div>
             <div className="grid grid-cols-2 gap-2">
-              <div className="space-y-1">
-                <Label>Cover Art</Label>
-                <Select
-                  value={newArt}
-                  onValueChange={(v) => setNewArt(v as (typeof ART_OPTIONS)[number])}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {ART_OPTIONS.map((a) => (
-                      <SelectItem key={a} value={a}>
-                        {a}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+              <CoverArtField
+                art={newArt}
+                onArtChange={setNewArt}
+                customArtUrl={newCustomArtUrl}
+                previewUrl={newCustomArtPreview}
+                onUploadFile={handleNewCoverUpload}
+                isUploading={mutations.uploadCourseCover.isPending}
+                inputId="new-course-cover-file"
+              />
               <div className="space-y-1">
                 <Label htmlFor="new-course-mentor">Mentor</Label>
                 <Input
@@ -283,7 +376,11 @@ function CourseEditor({
   const [minRoleRank, setMinRoleRank] = useState(String(course.minRoleRank));
   const [status, setStatus] = useState<'draft' | 'published' | 'archived'>(course.status);
   const [mentor, setMentor] = useState(course.metadata.mentor ?? '');
-  const [art, setArt] = useState<(typeof ART_OPTIONS)[number]>(course.metadata.art ?? 'kurti');
+  const [art, setArt] = useState<ArtOption>(course.metadata.art ?? 'kurti');
+  const [customArtUrl, setCustomArtUrl] = useState(course.metadata.customArtUrl ?? '');
+  const [customArtPreview, setCustomArtPreview] = useState<string | null>(
+    course.customArtPreviewUrl ?? null,
+  );
   const [price, setPrice] = useState(course.metadata.price ?? '');
   const [newModuleTitle, setNewModuleTitle] = useState('');
   const courseResourceRef = useRef<HTMLInputElement>(null);
@@ -311,6 +408,17 @@ function CourseEditor({
     }
   };
 
+  const handleEditCoverUpload = async (file: File) => {
+    try {
+      const res = await mutations.uploadCourseCover.mutateAsync(file);
+      setCustomArtUrl(res.objectKey);
+      setCustomArtPreview(URL.createObjectURL(file));
+      toast.success('Cover image uploaded');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to upload cover image');
+    }
+  };
+
   const handleSaveCourse = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
@@ -324,6 +432,7 @@ function CourseEditor({
           art,
           mentor: mentor.trim() || undefined,
           price: price.trim() || undefined,
+          customArtUrl: art === 'custom' && customArtUrl ? customArtUrl : undefined,
         },
       });
       toast.success('Course saved');
@@ -440,21 +549,15 @@ function CourseEditor({
               </SelectContent>
             </Select>
           </div>
-          <div className="space-y-1">
-            <Label>Cover Art</Label>
-            <Select value={art} onValueChange={(v) => setArt(v as (typeof ART_OPTIONS)[number])}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {ART_OPTIONS.map((a) => (
-                  <SelectItem key={a} value={a}>
-                    {a}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          <CoverArtField
+            art={art}
+            onArtChange={setArt}
+            customArtUrl={customArtUrl}
+            previewUrl={customArtPreview}
+            onUploadFile={handleEditCoverUpload}
+            isUploading={mutations.uploadCourseCover.isPending}
+            inputId={`course-cover-file-${course.id}`}
+          />
           <div className="space-y-1">
             <Label htmlFor="edit-course-mentor">Mentor</Label>
             <Input

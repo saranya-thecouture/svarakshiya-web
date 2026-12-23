@@ -27,7 +27,7 @@ export function CourseCard({ course }: { course: Course }) {
 
   return (
     <article className="flex flex-col overflow-hidden rounded-xl border border-border bg-card transition-colors hover:border-brand/40">
-      <CourseThumb art={course.art} locked={locked} />
+      <CourseThumb art={course.art} locked={locked} customArtUrl={course.customArtUrl} />
       <div className="flex flex-1 flex-col p-4">
         {(course.badge || course.isNew || course.price) && (
           <div className="mb-3 flex min-h-6 items-center justify-between gap-2">
