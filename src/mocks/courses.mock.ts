@@ -57,6 +57,8 @@ export interface CourseDetail {
   customArtUrl?: string;
   mentor?: string;
   badge?: string;
+  accessDurationDays?: number | null;
+  expiresAt?: string | null;
   modules: CourseModuleDetail[];
   resources: CourseResource[];
 }

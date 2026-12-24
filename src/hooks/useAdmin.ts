@@ -57,6 +57,7 @@ export interface AdminCourse {
     isNew?: boolean;
     price?: string;
     mentor?: string;
+    accessDurationDays?: number;
   };
   customArtPreviewUrl?: string;
   resources: AdminResource[];

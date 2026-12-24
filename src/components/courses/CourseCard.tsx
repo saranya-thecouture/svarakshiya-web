@@ -1,8 +1,8 @@
-import { CalendarDays } from 'lucide-react';
+import { CalendarDays, Clock } from 'lucide-react';
 import { useNavigate } from '@tanstack/react-router';
 import { Button } from '@/components/ui/button';
 import type { Course } from '@/data/courses';
-import { useMentor } from '@/hooks/useCourses';
+import { getCourseExpiryBadge, useMentor } from '@/hooks/useCourses';
 import { useUI } from '@/components/layout/ui-context';
 import { CourseThumb } from './CourseThumb';
 
@@ -11,9 +11,14 @@ export function CourseCard({ course }: { course: Course }) {
   const { name: MENTOR } = useMentor();
   const navigate = useNavigate();
   const locked = course.status === 'locked';
+  const expired = course.status === 'expired';
   const showProgress = course.status === 'in-progress' || course.status === 'completed';
+  const expiryBadge = !locked
+    ? getCourseExpiryBadge(course.expiresAt, course.accessDurationDays)
+    : null;
 
   const onAction = () => {
+    if (expired) return;
     if (course.action === 'bonus') {
       openDialog('bonus');
       return;
@@ -54,6 +59,18 @@ export function CourseCard({ course }: { course: Course }) {
         <p className="mt-1 text-[13px] text-muted-foreground">{MENTOR}</p>
         <p className="mt-2 text-xs text-muted-foreground">{course.structure}</p>
 
+        {expiryBadge && (
+          <div className="mt-3">
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tabular-nums ${expiryBadge.toneClass} ${expiryBadge.blink ? 'animate-pulse' : ''}`}
+              title="Complete the course before this deadline to earn your certificate"
+            >
+              <Clock className="size-3 shrink-0" />
+              {expiryBadge.label}
+            </span>
+          </div>
+        )}
+
         {showProgress && course.progress !== undefined && (
           <div className="mt-4 flex items-center gap-3">
             <div
@@ -75,7 +92,8 @@ export function CourseCard({ course }: { course: Course }) {
 
         <div className="mt-auto pt-5">
           <Button
-            variant={locked ? 'brass' : 'default'}
+            variant={locked ? 'brass' : expired ? 'outline' : 'default'}
+            disabled={expired}
             className="h-10 w-full rounded-lg"
             onClick={onAction}
           >

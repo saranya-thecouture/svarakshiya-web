@@ -5,6 +5,7 @@ import {
   ChevronDown,
   ChevronRight,
   Circle,
+  Clock,
   Download,
   FileText,
   Lock,
@@ -19,6 +20,7 @@ import { SHOW_COURSE_RESOURCES } from '@/config/features';
 import {
   fetchAttachmentSignedUrl,
   formatModuleUnlockDate,
+  getCourseExpiryBadge,
   useCourseDetail,
 } from '@/hooks/useCourses';
 
@@ -82,6 +84,8 @@ function CourseDetailPage() {
     }
   };
 
+  const expiryBadge = getCourseExpiryBadge(course?.expiresAt, course?.accessDurationDays);
+
   return (
     <>
       <main className="mx-auto w-full max-w-[1140px] flex-1 space-y-6 px-5 pb-12 pt-7">
@@ -104,6 +108,20 @@ function CourseDetailPage() {
               </h1>
               {course.mentor && (
                 <p className="mt-1 text-sm text-muted-foreground">By {course.mentor}</p>
+              )}
+              {expiryBadge && course.expiresAt && (
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <span
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold tabular-nums ${expiryBadge.toneClass} ${expiryBadge.blink ? 'animate-pulse' : ''}`}
+                  >
+                    <Clock className="size-3.5 shrink-0" />
+                    {expiryBadge.label}
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    Complete before {formatModuleUnlockDate(course.expiresAt, true)} to earn your
+                    certificate.
+                  </span>
+                </div>
               )}
               <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex-1">

@@ -153,6 +153,7 @@ function AdminCoursesPage() {
   const [newCustomArtUrl, setNewCustomArtUrl] = useState('');
   const [newCustomArtPreview, setNewCustomArtPreview] = useState<string | null>(null);
   const [newMentor, setNewMentor] = useState('Saranya Rambhilash');
+  const [newAccessDurationDays, setNewAccessDurationDays] = useState('0');
 
   const handleNewCoverUpload = async (file: File) => {
     try {
@@ -178,11 +179,14 @@ function AdminCoursesPage() {
           art: newArt,
           mentor: newMentor.trim() || undefined,
           customArtUrl: newArt === 'custom' && newCustomArtUrl ? newCustomArtUrl : undefined,
+          accessDurationDays:
+            Number(newAccessDurationDays) > 0 ? Math.floor(Number(newAccessDurationDays)) : 0,
         },
       })) as { course: AdminCourse };
       toast.success('Course created');
       setNewTitle('');
       setNewDesc('');
+      setNewAccessDurationDays('0');
       setNewArt('kurti');
       setNewCustomArtUrl('');
       setNewCustomArtPreview(null);
@@ -298,6 +302,18 @@ function AdminCoursesPage() {
                 />
               </div>
             </div>
+            <div className="space-y-1">
+              <Label htmlFor="new-course-expiry">Access Expiry (days, 0 = never)</Label>
+              <Input
+                id="new-course-expiry"
+                type="number"
+                min={0}
+                max={3650}
+                value={newAccessDurationDays}
+                onChange={(e) => setNewAccessDurationDays(e.target.value)}
+                placeholder="0 (no expiry), e.g. 45"
+              />
+            </div>
             <div className="flex justify-end gap-2 pt-1">
               <Button
                 type="button"
@@ -382,6 +398,9 @@ function CourseEditor({
     course.customArtPreviewUrl ?? null,
   );
   const [price, setPrice] = useState(course.metadata.price ?? '');
+  const [accessDurationDays, setAccessDurationDays] = useState(
+    String(course.metadata.accessDurationDays ?? 0),
+  );
   const [newModuleTitle, setNewModuleTitle] = useState('');
   const [newModuleUnlockDays, setNewModuleUnlockDays] = useState('0');
   const courseResourceRef = useRef<HTMLInputElement>(null);
@@ -434,6 +453,8 @@ function CourseEditor({
           mentor: mentor.trim() || undefined,
           price: price.trim() || undefined,
           customArtUrl: art === 'custom' && customArtUrl ? customArtUrl : undefined,
+          accessDurationDays:
+            Number(accessDurationDays) > 0 ? Math.floor(Number(accessDurationDays)) : 0,
         },
       });
       toast.success('Course saved');
@@ -577,6 +598,18 @@ function CourseEditor({
               value={price}
               onChange={(e) => setPrice(e.target.value)}
               placeholder="₹1,299"
+            />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="edit-course-expiry">Access Expiry (days, 0 = never)</Label>
+            <Input
+              id="edit-course-expiry"
+              type="number"
+              min={0}
+              max={3650}
+              value={accessDurationDays}
+              onChange={(e) => setAccessDurationDays(e.target.value)}
+              placeholder="0 (no expiry), e.g. 45"
             />
           </div>
         </div>

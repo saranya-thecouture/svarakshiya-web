@@ -90,6 +90,57 @@ export function formatModuleUnlockDate(iso: string, alwaysShowYear = false): str
   });
 }
 
+export interface CourseExpiryBadgeInfo {
+  label: string;
+  isExpired: boolean;
+  toneClass: string;
+  blink: boolean;
+}
+
+export function getCourseExpiryBadge(
+  expiresAt?: string | null,
+  accessDurationDays?: number | null,
+): CourseExpiryBadgeInfo | null {
+  if (!expiresAt || !accessDurationDays || accessDurationDays <= 0) return null;
+  const expiryMs = new Date(expiresAt).getTime();
+  const remainingMs = expiryMs - Date.now();
+  const totalMs = accessDurationDays * 86_400_000;
+  const remainingPct = totalMs > 0 ? Math.max(0, Math.min(100, (remainingMs / totalMs) * 100)) : 0;
+  const isExpired = remainingMs <= 0;
+  const dateLabel = formatModuleUnlockDate(expiresAt);
+
+  if (isExpired) {
+    return {
+      label: `Expired ${dateLabel}`,
+      isExpired: true,
+      toneClass: 'border-destructive/40 bg-destructive/12 text-destructive',
+      blink: false,
+    };
+  }
+  if (remainingPct <= 33.33) {
+    return {
+      label: `Expires ${dateLabel}`,
+      isExpired: false,
+      toneClass: 'border-destructive/40 bg-destructive/12 text-destructive',
+      blink: remainingPct <= 10,
+    };
+  }
+  if (remainingPct <= 66.67) {
+    return {
+      label: `Expires ${dateLabel}`,
+      isExpired: false,
+      toneClass: 'border-amber-500/40 bg-amber-500/12 text-amber-600 dark:text-amber-400',
+      blink: false,
+    };
+  }
+  return {
+    label: `Expires ${dateLabel}`,
+    isExpired: false,
+    toneClass: 'border-success/35 bg-success/12 text-success',
+    blink: false,
+  };
+}
+
 export function useCourses() {
   const session = useAuthSession();
   const query = useQuery({
