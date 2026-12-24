@@ -70,5 +70,7 @@ jobs:
           printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/id_vps
           chmod 600 ~/.ssh/id_vps
           ssh-keyscan -H "$VPS_HOST" >> ~/.ssh/known_hosts
-          ssh -i ~/.ssh/id_vps "${VPS_USER}@${VPS_HOST}" "mkdir -p ${TARGET_DIR}"
-          rsync -az --delete -e "ssh -i ~/.ssh/id_vps" dist/ "${VPS_USER}@${VPS_HOST}:${TARGET_DIR}/"
+          ssh -i ~/.ssh/id_vps "${VPS_USER}@${VPS_HOST}" "mkdir -p ${TARGET_DIR}/assets"
+          rsync -az -e "ssh -i ~/.ssh/id_vps" dist/assets/ "${VPS_USER}@${VPS_HOST}:${TARGET_DIR}/assets/"
+          rsync -az --delete --exclude='assets' -e "ssh -i ~/.ssh/id_vps" dist/ "${VPS_USER}@${VPS_HOST}:${TARGET_DIR}/"
+          ssh -i ~/.ssh/id_vps "${VPS_USER}@${VPS_HOST}" "find ${TARGET_DIR}/assets -type f -mtime +7 -delete"
