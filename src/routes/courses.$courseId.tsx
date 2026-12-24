@@ -112,11 +112,18 @@ function CourseDetailPage() {
               {expiryBadge && course.expiresAt && (
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   <span
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold tabular-nums ${expiryBadge.toneClass} ${expiryBadge.blink ? 'animate-pulse' : ''}`}
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold tabular-nums ${expiryBadge.toneClass}`}
                   >
                     <Clock className="size-3.5 shrink-0" />
                     {expiryBadge.label}
                   </span>
+                  {expiryBadge.urgentLabel && (
+                    <span
+                      className={`inline-flex items-center rounded-full bg-destructive px-2.5 py-0.5 text-xs font-bold text-destructive-foreground tabular-nums ${expiryBadge.blink ? 'animate-pulse' : ''}`}
+                    >
+                      {expiryBadge.urgentLabel}
+                    </span>
+                  )}
                   <span className="text-xs text-muted-foreground">
                     Complete before {formatModuleUnlockDate(course.expiresAt, true)} to earn your
                     certificate.

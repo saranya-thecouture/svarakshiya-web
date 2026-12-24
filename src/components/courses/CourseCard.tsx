@@ -60,14 +60,21 @@ export function CourseCard({ course }: { course: Course }) {
         <p className="mt-2 text-xs text-muted-foreground">{course.structure}</p>
 
         {expiryBadge && (
-          <div className="mt-3">
+          <div className="mt-3 flex flex-wrap items-center gap-1.5">
             <span
-              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tabular-nums ${expiryBadge.toneClass} ${expiryBadge.blink ? 'animate-pulse' : ''}`}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tabular-nums ${expiryBadge.toneClass}`}
               title="Complete the course before this deadline to earn your certificate"
             >
               <Clock className="size-3 shrink-0" />
               {expiryBadge.label}
             </span>
+            {expiryBadge.urgentLabel && (
+              <span
+                className={`inline-flex items-center rounded-full bg-destructive px-2 py-0.5 text-[10.5px] font-bold text-destructive-foreground tabular-nums ${expiryBadge.blink ? 'animate-pulse' : ''}`}
+              >
+                {expiryBadge.urgentLabel}
+              </span>
+            )}
           </div>
         )}
 
