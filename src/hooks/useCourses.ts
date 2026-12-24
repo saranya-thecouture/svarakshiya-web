@@ -80,6 +80,16 @@ interface SignedAttachmentResponse {
   expiresInSeconds: number;
 }
 
+export function formatModuleUnlockDate(iso: string, alwaysShowYear = false): string {
+  const date = new Date(iso);
+  const includeYear = alwaysShowYear || date.getFullYear() !== new Date().getFullYear();
+  return date.toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    ...(includeYear ? { year: 'numeric' } : {}),
+  });
+}
+
 export function useCourses() {
   const session = useAuthSession();
   const query = useQuery({

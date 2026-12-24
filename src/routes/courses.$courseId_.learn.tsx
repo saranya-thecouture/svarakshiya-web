@@ -23,6 +23,7 @@ import { useAuthSession } from '@/hooks/useAuth';
 import {
   clearLocalLessonBackup,
   fetchAttachmentSignedUrl,
+  formatModuleUnlockDate,
   readLocalLessonBackup,
   uploadLessonVideo,
   useCourseDetail,
@@ -343,9 +344,7 @@ function LessonPlayerPage() {
     if (target?.isLocked) {
       const parentMod = course.modules.find((m) => m.lessons.some((l) => l.id === lessonId));
       if (parentMod?.isLocked && parentMod.unlocksAt) {
-        toast.info(
-          `This module unlocks on ${new Date(parentMod.unlocksAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}.`,
-        );
+        toast.info(`This module unlocks on ${formatModuleUnlockDate(parentMod.unlocksAt, true)}.`);
       } else {
         toast.info('Complete the previous lesson to 100% to unlock this lesson.');
       }
@@ -673,7 +672,7 @@ function LessonPlayerPage() {
                           </div>
                           <span className="shrink-0 text-[11px] font-semibold text-brand tabular-nums">
                             {mod.isLocked && mod.unlocksAt
-                              ? `Unlocks ${new Date(mod.unlocksAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}`
+                              ? `Unlocks ${formatModuleUnlockDate(mod.unlocksAt)}`
                               : `${mod.progressPercent ?? 0}%`}
                           </span>
                         </div>

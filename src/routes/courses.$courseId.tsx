@@ -16,7 +16,11 @@ import { CourseThumb } from '@/components/courses/CourseThumb';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { SHOW_COURSE_RESOURCES } from '@/config/features';
-import { fetchAttachmentSignedUrl, useCourseDetail } from '@/hooks/useCourses';
+import {
+  fetchAttachmentSignedUrl,
+  formatModuleUnlockDate,
+  useCourseDetail,
+} from '@/hooks/useCourses';
 
 export const Route = createFileRoute('/courses/$courseId')({
   head: () => ({
@@ -214,11 +218,7 @@ function CourseDetailPage() {
                           className="inline-flex shrink-0 items-center gap-1 border-amber-500/40 bg-amber-500/10 text-[10px] text-amber-600 dark:text-amber-400"
                         >
                           <Lock className="size-2.5" />
-                          Unlocks{' '}
-                          {new Date(mod.unlocksAt).toLocaleDateString('en-IN', {
-                            day: 'numeric',
-                            month: 'short',
-                          })}
+                          Unlocks {formatModuleUnlockDate(mod.unlocksAt)}
                         </Badge>
                       )}
                     </div>
@@ -241,7 +241,7 @@ function CourseDetailPage() {
                                 if (lesson.isLocked) {
                                   if (mod.isLocked && mod.unlocksAt) {
                                     toast.info(
-                                      `This module unlocks on ${new Date(mod.unlocksAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}.`,
+                                      `This module unlocks on ${formatModuleUnlockDate(mod.unlocksAt, true)}.`,
                                     );
                                   } else {
                                     toast.info(
