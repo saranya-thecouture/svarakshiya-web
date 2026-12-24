@@ -13,6 +13,7 @@ import {
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { CourseThumb } from '@/components/courses/CourseThumb';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { SHOW_COURSE_RESOURCES } from '@/config/features';
 import { fetchAttachmentSignedUrl, useCourseDetail } from '@/hooks/useCourses';
@@ -207,6 +208,19 @@ function CourseDetailPage() {
                         <ChevronDown className="size-4 shrink-0 text-brand" />
                       )}
                       <span className="truncate font-semibold text-foreground">{mod.title}</span>
+                      {mod.isLocked && mod.unlocksAt && (
+                        <Badge
+                          variant="outline"
+                          className="inline-flex shrink-0 items-center gap-1 border-amber-500/40 bg-amber-500/10 text-[10px] text-amber-600 dark:text-amber-400"
+                        >
+                          <Lock className="size-2.5" />
+                          Unlocks{' '}
+                          {new Date(mod.unlocksAt).toLocaleDateString('en-IN', {
+                            day: 'numeric',
+                            month: 'short',
+                          })}
+                        </Badge>
+                      )}
                     </div>
                     <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
                       <span className="font-semibold text-brand">{modProgress}%</span> • {modDone}/
@@ -225,9 +239,15 @@ function CourseDetailPage() {
                               type="button"
                               onClick={() => {
                                 if (lesson.isLocked) {
-                                  toast.info(
-                                    'Complete the previous lesson to 100% to unlock this lesson.',
-                                  );
+                                  if (mod.isLocked && mod.unlocksAt) {
+                                    toast.info(
+                                      `This module unlocks on ${new Date(mod.unlocksAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}.`,
+                                    );
+                                  } else {
+                                    toast.info(
+                                      'Complete the previous lesson to 100% to unlock this lesson.',
+                                    );
+                                  }
                                   return;
                                 }
                                 openLesson(lesson.id);

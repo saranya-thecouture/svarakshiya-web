@@ -36,6 +36,9 @@ export interface CourseModuleDetail {
   title: string;
   description: string | null;
   position: number;
+  unlockAfterDays?: number;
+  isLocked?: boolean;
+  unlocksAt?: string | null;
   progressPercent?: number;
   lessons: CourseLessonDetail[];
 }

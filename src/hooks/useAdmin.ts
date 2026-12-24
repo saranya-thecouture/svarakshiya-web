@@ -35,6 +35,7 @@ export interface AdminModule {
   title: string;
   description: string | null;
   position: number;
+  unlockAfterDays: number;
   lessons: AdminLesson[];
 }
 
@@ -196,6 +197,7 @@ export function useAdminCourseMutations() {
       courseId: string;
       title: string;
       description?: string | null;
+      unlockAfterDays?: number;
     }) =>
       apiFetch(`/api/v1/admin/courses/${encodeURIComponent(courseId)}/modules`, {
         method: 'POST',
@@ -212,6 +214,7 @@ export function useAdminCourseMutations() {
       moduleId: string;
       title?: string;
       description?: string | null;
+      unlockAfterDays?: number;
     }) =>
       apiFetch(`/api/v1/admin/modules/${encodeURIComponent(moduleId)}`, {
         method: 'PATCH',

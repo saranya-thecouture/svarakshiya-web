@@ -341,7 +341,14 @@ function LessonPlayerPage() {
   const selectLesson = (lessonId: string) => {
     const target = allLessons.find((l) => l.id === lessonId);
     if (target?.isLocked) {
-      toast.info('Complete the previous lesson to 100% to unlock this lesson.');
+      const parentMod = course.modules.find((m) => m.lessons.some((l) => l.id === lessonId));
+      if (parentMod?.isLocked && parentMod.unlocksAt) {
+        toast.info(
+          `This module unlocks on ${new Date(parentMod.unlocksAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}.`,
+        );
+      } else {
+        toast.info('Complete the previous lesson to 100% to unlock this lesson.');
+      }
       return;
     }
     void navigate({
@@ -658,11 +665,16 @@ function LessonPlayerPage() {
                     >
                       <div className="min-w-0 flex-1 pr-3">
                         <div className="flex items-center justify-between gap-2">
-                          <div className="truncate text-sm font-semibold text-foreground">
-                            {mod.title}
+                          <div className="flex min-w-0 items-center gap-1.5">
+                            {mod.isLocked && <Lock className="size-3 shrink-0 text-amber-500" />}
+                            <span className="truncate text-sm font-semibold text-foreground">
+                              {mod.title}
+                            </span>
                           </div>
                           <span className="shrink-0 text-[11px] font-semibold text-brand tabular-nums">
-                            {mod.progressPercent ?? 0}%
+                            {mod.isLocked && mod.unlocksAt
+                              ? `Unlocks ${new Date(mod.unlocksAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}`
+                              : `${mod.progressPercent ?? 0}%`}
                           </span>
                         </div>
                         <div className="mt-1 flex items-center gap-2">
