@@ -36,6 +36,9 @@ export interface CourseModuleDetail {
   title: string;
   description: string | null;
   position: number;
+  unlockAfterDays?: number;
+  isLocked?: boolean;
+  unlocksAt?: string | null;
   progressPercent?: number;
   lessons: CourseLessonDetail[];
 }
@@ -54,6 +57,8 @@ export interface CourseDetail {
   customArtUrl?: string;
   mentor?: string;
   badge?: string;
+  accessDurationDays?: number | null;
+  expiresAt?: string | null;
   modules: CourseModuleDetail[];
   resources: CourseResource[];
 }

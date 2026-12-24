@@ -80,6 +80,93 @@ interface SignedAttachmentResponse {
   expiresInSeconds: number;
 }
 
+export function formatModuleUnlockDate(iso: string, alwaysShowYear = false): string {
+  const date = new Date(iso);
+  const includeYear = alwaysShowYear || date.getFullYear() !== new Date().getFullYear();
+  return date.toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    ...(includeYear ? { year: 'numeric' } : {}),
+  });
+}
+
+export interface CourseExpiryBadgeInfo {
+  label: string;
+  urgentLabel: string | null;
+  isExpired: boolean;
+  toneClass: string;
+  blink: boolean;
+}
+
+export function getCourseExpiryBadge(
+  expiresAt?: string | null,
+  accessDurationDays?: number | null,
+): CourseExpiryBadgeInfo | null {
+  if (!expiresAt || !accessDurationDays || accessDurationDays <= 0) return null;
+  const expiryDate = new Date(expiresAt);
+  const remainingMs = expiryDate.getTime() - Date.now();
+  const totalMs = accessDurationDays * 86_400_000;
+  const remainingPct = totalMs > 0 ? Math.max(0, Math.min(100, (remainingMs / totalMs) * 100)) : 0;
+  const isExpired = remainingMs <= 0;
+  const dateLabel = formatModuleUnlockDate(expiresAt);
+
+  if (isExpired) {
+    return {
+      label: `Expired ${dateLabel}`,
+      urgentLabel: null,
+      isExpired: true,
+      toneClass: 'border-destructive/40 bg-destructive/12 text-destructive',
+      blink: false,
+    };
+  }
+
+  const now = new Date();
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const expiryDayStart = new Date(
+    expiryDate.getFullYear(),
+    expiryDate.getMonth(),
+    expiryDate.getDate(),
+  ).getTime();
+  const calendarDaysLeft = Math.round((expiryDayStart - todayStart) / 86_400_000);
+
+  let urgentLabel: string | null = null;
+  if (calendarDaysLeft <= 0) {
+    urgentLabel = 'Expires Today';
+  } else if (calendarDaysLeft === 1) {
+    urgentLabel = '1 day left';
+  } else if (calendarDaysLeft <= 5) {
+    urgentLabel = `${calendarDaysLeft} days left`;
+  }
+
+  const isUrgent = calendarDaysLeft <= 5;
+
+  if (isUrgent || remainingPct <= 33.33) {
+    return {
+      label: `Expires ${dateLabel}`,
+      urgentLabel,
+      isExpired: false,
+      toneClass: 'border-destructive/40 bg-destructive/12 text-destructive',
+      blink: isUrgent,
+    };
+  }
+  if (remainingPct <= 66.67) {
+    return {
+      label: `Expires ${dateLabel}`,
+      urgentLabel: null,
+      isExpired: false,
+      toneClass: 'border-amber-500/40 bg-amber-500/12 text-amber-600 dark:text-amber-400',
+      blink: false,
+    };
+  }
+  return {
+    label: `Expires ${dateLabel}`,
+    urgentLabel: null,
+    isExpired: false,
+    toneClass: 'border-success/35 bg-success/12 text-success',
+    blink: false,
+  };
+}
+
 export function useCourses() {
   const session = useAuthSession();
   const query = useQuery({

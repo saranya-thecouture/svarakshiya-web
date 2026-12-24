@@ -5,6 +5,7 @@ import {
   ChevronDown,
   ChevronRight,
   Circle,
+  Clock,
   Download,
   FileText,
   Lock,
@@ -13,9 +14,15 @@ import {
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { CourseThumb } from '@/components/courses/CourseThumb';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { SHOW_COURSE_RESOURCES } from '@/config/features';
-import { fetchAttachmentSignedUrl, useCourseDetail } from '@/hooks/useCourses';
+import {
+  fetchAttachmentSignedUrl,
+  formatModuleUnlockDate,
+  getCourseExpiryBadge,
+  useCourseDetail,
+} from '@/hooks/useCourses';
 
 export const Route = createFileRoute('/courses/$courseId')({
   head: () => ({
@@ -77,6 +84,8 @@ function CourseDetailPage() {
     }
   };
 
+  const expiryBadge = getCourseExpiryBadge(course?.expiresAt, course?.accessDurationDays);
+
   return (
     <>
       <main className="mx-auto w-full max-w-[1140px] flex-1 space-y-6 px-5 pb-12 pt-7">
@@ -99,6 +108,27 @@ function CourseDetailPage() {
               </h1>
               {course.mentor && (
                 <p className="mt-1 text-sm text-muted-foreground">By {course.mentor}</p>
+              )}
+              {expiryBadge && course.expiresAt && (
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <span
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold tabular-nums ${expiryBadge.toneClass}`}
+                  >
+                    <Clock className="size-3.5 shrink-0" />
+                    {expiryBadge.label}
+                  </span>
+                  {expiryBadge.urgentLabel && (
+                    <span
+                      className={`inline-flex items-center rounded-full bg-destructive px-2.5 py-0.5 text-xs font-bold text-destructive-foreground tabular-nums ${expiryBadge.blink ? 'animate-pulse' : ''}`}
+                    >
+                      {expiryBadge.urgentLabel}
+                    </span>
+                  )}
+                  <span className="text-xs text-muted-foreground">
+                    Complete before {formatModuleUnlockDate(course.expiresAt, true)} to earn your
+                    certificate.
+                  </span>
+                </div>
               )}
               <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex-1">
@@ -207,6 +237,15 @@ function CourseDetailPage() {
                         <ChevronDown className="size-4 shrink-0 text-brand" />
                       )}
                       <span className="truncate font-semibold text-foreground">{mod.title}</span>
+                      {mod.isLocked && mod.unlocksAt && (
+                        <Badge
+                          variant="outline"
+                          className="inline-flex shrink-0 items-center gap-1 border-amber-500/40 bg-amber-500/10 text-[10px] text-amber-600 dark:text-amber-400"
+                        >
+                          <Lock className="size-2.5" />
+                          Unlocks {formatModuleUnlockDate(mod.unlocksAt)}
+                        </Badge>
+                      )}
                     </div>
                     <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
                       <span className="font-semibold text-brand">{modProgress}%</span> • {modDone}/
@@ -225,9 +264,15 @@ function CourseDetailPage() {
                               type="button"
                               onClick={() => {
                                 if (lesson.isLocked) {
-                                  toast.info(
-                                    'Complete the previous lesson to 100% to unlock this lesson.',
-                                  );
+                                  if (mod.isLocked && mod.unlocksAt) {
+                                    toast.info(
+                                      `This module unlocks on ${formatModuleUnlockDate(mod.unlocksAt, true)}.`,
+                                    );
+                                  } else {
+                                    toast.info(
+                                      'Complete the previous lesson to 100% to unlock this lesson.',
+                                    );
+                                  }
                                   return;
                                 }
                                 openLesson(lesson.id);

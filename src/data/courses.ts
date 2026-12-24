@@ -30,6 +30,8 @@ export interface Course {
   isNew?: boolean;
   progress?: number;
   price?: string;
+  accessDurationDays?: number | null;
+  expiresAt?: string | null;
   update?: { tag?: string; text: string };
 }
 

@@ -153,6 +153,7 @@ function AdminCoursesPage() {
   const [newCustomArtUrl, setNewCustomArtUrl] = useState('');
   const [newCustomArtPreview, setNewCustomArtPreview] = useState<string | null>(null);
   const [newMentor, setNewMentor] = useState('Saranya Rambhilash');
+  const [newAccessDurationDays, setNewAccessDurationDays] = useState('0');
 
   const handleNewCoverUpload = async (file: File) => {
     try {
@@ -178,11 +179,14 @@ function AdminCoursesPage() {
           art: newArt,
           mentor: newMentor.trim() || undefined,
           customArtUrl: newArt === 'custom' && newCustomArtUrl ? newCustomArtUrl : undefined,
+          accessDurationDays:
+            Number(newAccessDurationDays) > 0 ? Math.floor(Number(newAccessDurationDays)) : 0,
         },
       })) as { course: AdminCourse };
       toast.success('Course created');
       setNewTitle('');
       setNewDesc('');
+      setNewAccessDurationDays('0');
       setNewArt('kurti');
       setNewCustomArtUrl('');
       setNewCustomArtPreview(null);
@@ -298,6 +302,18 @@ function AdminCoursesPage() {
                 />
               </div>
             </div>
+            <div className="space-y-1">
+              <Label htmlFor="new-course-expiry">Access Expiry (days, 0 = never)</Label>
+              <Input
+                id="new-course-expiry"
+                type="number"
+                min={0}
+                max={3650}
+                value={newAccessDurationDays}
+                onChange={(e) => setNewAccessDurationDays(e.target.value)}
+                placeholder="0 (no expiry), e.g. 45"
+              />
+            </div>
             <div className="flex justify-end gap-2 pt-1">
               <Button
                 type="button"
@@ -382,7 +398,11 @@ function CourseEditor({
     course.customArtPreviewUrl ?? null,
   );
   const [price, setPrice] = useState(course.metadata.price ?? '');
+  const [accessDurationDays, setAccessDurationDays] = useState(
+    String(course.metadata.accessDurationDays ?? 0),
+  );
   const [newModuleTitle, setNewModuleTitle] = useState('');
+  const [newModuleUnlockDays, setNewModuleUnlockDays] = useState('0');
   const courseResourceRef = useRef<HTMLInputElement>(null);
   const newModuleRef = useRef<HTMLInputElement>(null);
   const [dragItem, setDragItem] = useState<
@@ -433,6 +453,8 @@ function CourseEditor({
           mentor: mentor.trim() || undefined,
           price: price.trim() || undefined,
           customArtUrl: art === 'custom' && customArtUrl ? customArtUrl : undefined,
+          accessDurationDays:
+            Number(accessDurationDays) > 0 ? Math.floor(Number(accessDurationDays)) : 0,
         },
       });
       toast.success('Course saved');
@@ -463,8 +485,10 @@ function CourseEditor({
       await mutations.createModule.mutateAsync({
         courseId: course.id,
         title: moduleTitle,
+        unlockAfterDays: Math.max(0, Number(newModuleUnlockDays) || 0),
       });
       setNewModuleTitle('');
+      setNewModuleUnlockDays('0');
       toast.success('Module added');
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Failed to add module');
@@ -576,6 +600,18 @@ function CourseEditor({
               placeholder="₹1,299"
             />
           </div>
+          <div className="space-y-1">
+            <Label htmlFor="edit-course-expiry">Access Expiry (days, 0 = never)</Label>
+            <Input
+              id="edit-course-expiry"
+              type="number"
+              min={0}
+              max={3650}
+              value={accessDurationDays}
+              onChange={(e) => setAccessDurationDays(e.target.value)}
+              placeholder="0 (no expiry), e.g. 45"
+            />
+          </div>
         </div>
       </form>
 
@@ -647,7 +683,7 @@ function CourseEditor({
               Drag modules to reorder, or drag lessons within or across modules.
             </p>
           </div>
-          <form onSubmit={handleAddModule} className="flex gap-2">
+          <form onSubmit={handleAddModule} className="flex flex-wrap items-center gap-2">
             <Input
               ref={newModuleRef}
               value={newModuleTitle}
@@ -658,6 +694,18 @@ function CourseEditor({
               maxLength={200}
               className="h-8 w-52 text-xs"
             />
+            <Input
+              type="number"
+              min={0}
+              max={3650}
+              value={newModuleUnlockDays}
+              onChange={(e) => setNewModuleUnlockDays(e.target.value)}
+              placeholder="0"
+              title="Unlock after (days from user registration)"
+              aria-label="Unlock after days"
+              className="h-8 w-20 text-xs"
+            />
+            <span className="text-[11px] text-muted-foreground">days</span>
             <Button type="submit" size="sm" disabled={mutations.createModule.isPending}>
               <FolderPlus className="mr-1.5 size-3.5" />
               Add Module
@@ -723,6 +771,7 @@ function ModuleCard({
   const mutations = useAdminCourseMutations();
   const [editing, setEditing] = useState(false);
   const [modTitle, setModTitle] = useState(mod.title);
+  const [modUnlockDays, setModUnlockDays] = useState(String(mod.unlockAfterDays ?? 0));
   const [addingLesson, setAddingLesson] = useState(false);
   const [lessonTitle, setLessonTitle] = useState('');
   const [lessonDuration, setLessonDuration] = useState('0');
@@ -805,7 +854,11 @@ function ModuleCard({
       return;
     }
     try {
-      await mutations.updateModule.mutateAsync({ moduleId: mod.id, title: modTitle.trim() });
+      await mutations.updateModule.mutateAsync({
+        moduleId: mod.id,
+        title: modTitle.trim(),
+        unlockAfterDays: Math.max(0, Number(modUnlockDays) || 0),
+      });
       setEditing(false);
       toast.success('Module updated');
     } catch (err) {
@@ -870,12 +923,23 @@ function ModuleCard({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         {editing ? (
-          <div className="flex flex-1 items-center gap-2">
+          <div className="flex flex-1 flex-wrap items-center gap-2">
             <Input
               value={modTitle}
               onChange={(e) => setModTitle(e.target.value)}
-              className="h-8 text-sm"
+              className="h-8 min-w-[180px] flex-1 text-sm"
             />
+            <Input
+              type="number"
+              min={0}
+              max={3650}
+              value={modUnlockDays}
+              onChange={(e) => setModUnlockDays(e.target.value)}
+              title="Unlock after (days from user registration)"
+              aria-label="Unlock after days"
+              className="h-8 w-20 text-xs"
+            />
+            <span className="text-[11px] text-muted-foreground">days</span>
             <Button type="button" size="sm" onClick={handleSaveModule}>
               Save
             </Button>
@@ -884,10 +948,15 @@ function ModuleCard({
             </Button>
           </div>
         ) : (
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <GripVertical className="size-4 shrink-0 cursor-grab text-muted-foreground active:cursor-grabbing" />
             <span className="text-xs font-bold text-brand">M{index + 1}</span>
             <h3 className="text-sm font-bold text-foreground">{mod.title}</h3>
+            {mod.unlockAfterDays > 0 && (
+              <Badge variant="outline" className="text-[10px] text-amber-600 dark:text-amber-400">
+                Unlocks Day {mod.unlockAfterDays}
+              </Badge>
+            )}
           </div>
         )}
 

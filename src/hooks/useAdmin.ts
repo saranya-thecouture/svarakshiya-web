@@ -35,6 +35,7 @@ export interface AdminModule {
   title: string;
   description: string | null;
   position: number;
+  unlockAfterDays: number;
   lessons: AdminLesson[];
 }
 
@@ -56,6 +57,7 @@ export interface AdminCourse {
     isNew?: boolean;
     price?: string;
     mentor?: string;
+    accessDurationDays?: number;
   };
   customArtPreviewUrl?: string;
   resources: AdminResource[];
@@ -196,6 +198,7 @@ export function useAdminCourseMutations() {
       courseId: string;
       title: string;
       description?: string | null;
+      unlockAfterDays?: number;
     }) =>
       apiFetch(`/api/v1/admin/courses/${encodeURIComponent(courseId)}/modules`, {
         method: 'POST',
@@ -212,6 +215,7 @@ export function useAdminCourseMutations() {
       moduleId: string;
       title?: string;
       description?: string | null;
+      unlockAfterDays?: number;
     }) =>
       apiFetch(`/api/v1/admin/modules/${encodeURIComponent(moduleId)}`, {
         method: 'PATCH',
