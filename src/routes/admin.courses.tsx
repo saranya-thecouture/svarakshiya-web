@@ -1000,20 +1000,27 @@ function ModuleCard({
           className="mt-3 space-y-2 rounded-lg border border-border bg-card p-3"
         >
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-            <Input
-              value={lessonTitle}
-              onChange={(e) => setLessonTitle(e.target.value)}
-              placeholder="Lesson title..."
-              className="sm:col-span-2"
-              required
-            />
-            <Input
-              type="number"
-              min={0}
-              value={lessonDuration}
-              onChange={(e) => setLessonDuration(e.target.value)}
-              placeholder="Duration (sec)"
-            />
+            <div className="space-y-1 sm:col-span-2">
+              <Label className="text-[11px] font-medium text-muted-foreground">Lesson title</Label>
+              <Input
+                value={lessonTitle}
+                onChange={(e) => setLessonTitle(e.target.value)}
+                placeholder="Lesson title..."
+                required
+              />
+            </div>
+            <div className="space-y-1">
+              <Label className="text-[11px] font-medium text-muted-foreground">
+                Duration (sec)
+              </Label>
+              <Input
+                type="number"
+                min={0}
+                value={lessonDuration}
+                onChange={(e) => setLessonDuration(e.target.value)}
+                placeholder="0"
+              />
+            </div>
           </div>
           <Input
             value={lessonDesc}
