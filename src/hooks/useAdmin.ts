@@ -27,6 +27,8 @@ export interface AdminLesson {
   videoProviderId: string | null;
   isFreePreview: boolean;
   position: number;
+  /** Learners with watch time on this lesson. Deleting it stops counting their progress. */
+  learnerCount: number;
   resources: AdminResource[];
 }
 

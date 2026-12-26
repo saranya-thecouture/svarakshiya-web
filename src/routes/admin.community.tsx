@@ -14,6 +14,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
+import { confirmDialog } from '@/components/ui/confirm-dialog';
 import {
   useAdminCommunity,
   useAdminCommunityMutations,
@@ -355,7 +356,13 @@ function SectionCard({
   };
 
   const handleDeleteSection = async () => {
-    if (!window.confirm(`Delete section "${section.name}" and its channels?`)) return;
+    const confirmed = await confirmDialog({
+      title: `Delete section "${section.name}"?`,
+      description: 'Its channels and their posts go with it.',
+      confirmLabel: 'Delete section',
+      destructive: true,
+    });
+    if (!confirmed) return;
     try {
       await mutations.deleteSection.mutateAsync(section.id);
       toast.success('Section deleted');
@@ -701,7 +708,13 @@ function ChannelRow({
   };
 
   const handleDelete = async () => {
-    if (!window.confirm(`Delete channel "#${channel.name}"?`)) return;
+    const confirmed = await confirmDialog({
+      title: `Delete channel "#${channel.name}"?`,
+      description: 'Its posts and comments go with it.',
+      confirmLabel: 'Delete channel',
+      destructive: true,
+    });
+    if (!confirmed) return;
     try {
       await mutations.deleteChannel.mutateAsync(channel.id);
       toast.success('Channel deleted');
@@ -863,7 +876,13 @@ function PolicyCard({ policy }: { policy: AdminPolicy }) {
   };
 
   const handleDelete = async () => {
-    if (!window.confirm(`Delete policy "${policy.name}"?`)) return;
+    const confirmed = await confirmDialog({
+      title: `Delete policy "${policy.name}"?`,
+      description: 'Channels using it fall back to the default policy.',
+      confirmLabel: 'Delete policy',
+      destructive: true,
+    });
+    if (!confirmed) return;
     try {
       await mutations.deletePolicy.mutateAsync(policy.id);
       toast.success('Policy deleted');
