@@ -1,4 +1,23 @@
 import { env } from '@/config/env';
+
+/**
+ * A non-2xx response from svarakshiya-core, carrying the error code and details
+ * the API sent rather than flattening everything to a message string. Extends
+ * Error, so existing `err instanceof Error` handling keeps working.
+ */
+export class ApiError extends Error {
+  readonly status: number;
+  readonly code?: string;
+  readonly details?: unknown;
+
+  constructor(message: string, status: number, code?: string, details?: unknown) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.code = code;
+    this.details = details;
+  }
+}
 import {
   SESSION_REVOKED_EVENT,
   getAuthSession,
@@ -115,10 +134,15 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
 
   const data = (await res.json().catch(() => ({}))) as {
     message?: string;
-    error?: { message?: string };
+    error?: { code?: string; message?: string; details?: unknown };
   };
   if (!res.ok) {
-    throw new Error(data.error?.message ?? data.message ?? 'Request failed');
+    throw new ApiError(
+      data.error?.message ?? data.message ?? 'Request failed',
+      res.status,
+      data.error?.code,
+      data.error?.details,
+    );
   }
   return data as T;
 }

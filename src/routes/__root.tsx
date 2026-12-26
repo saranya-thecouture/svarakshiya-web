@@ -22,6 +22,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { ConfirmDialogHost } from '@/components/ui/confirm-dialog';
 import { Toaster } from '@/components/ui/sonner';
 import { isLovableMode } from '@/config/env';
 import { useAuthSession } from '@/hooks/useAuth';
@@ -218,6 +219,7 @@ function RootComponent() {
       <UIProvider>
         {isAuthRoute ? <GuestLayout /> : <ProtectedLayout pathname={pathname} />}
         <SessionRevokedDialog />
+        <ConfirmDialogHost />
         <Toaster position="bottom-left" />
       </UIProvider>
     </QueryClientProvider>

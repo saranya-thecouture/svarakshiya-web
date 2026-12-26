@@ -36,6 +36,8 @@ import {
   type AdminModule,
 } from '@/hooks/useAdmin';
 import { uploadLessonVideo } from '@/hooks/useCourses';
+import { ApiError } from '@/lib/api-client';
+import { confirmDialog } from '@/components/ui/confirm-dialog';
 
 export const Route = createFileRoute('/admin/courses')({
   component: AdminCoursesPage,
@@ -464,7 +466,13 @@ function CourseEditor({
   };
 
   const handleDeleteCourse = async () => {
-    if (!window.confirm(`Delete course "${course.title}"?`)) return;
+    const confirmed = await confirmDialog({
+      title: `Delete course "${course.title}"?`,
+      description: 'Its modules and lessons go with it, for every enrolled learner.',
+      confirmLabel: 'Delete course',
+      destructive: true,
+    });
+    if (!confirmed) return;
     try {
       await mutations.deleteCourse.mutateAsync(course.id);
       toast.success('Course deleted');
@@ -867,7 +875,13 @@ function ModuleCard({
   };
 
   const handleDeleteModule = async () => {
-    if (!window.confirm(`Delete module "${mod.title}" and its lessons?`)) return;
+    const confirmed = await confirmDialog({
+      title: `Delete module "${mod.title}"?`,
+      description: 'Its lessons go with it, and learner progress stops counting them.',
+      confirmLabel: 'Delete module',
+      destructive: true,
+    });
+    if (!confirmed) return;
     try {
       await mutations.deleteModule.mutateAsync(mod.id);
       toast.success('Module deleted');
@@ -1149,11 +1163,42 @@ function LessonRow({
   };
 
   const handleDelete = async () => {
-    if (!window.confirm(`Delete lesson "${lesson.title}"?`)) return;
+    // The listing already tells us who has watched this, so the first dialog can
+    // state the cost instead of discovering it from a refused request.
+    const watched = lesson.learnerCount ?? 0;
+    const confirmed = await confirmDialog({
+      title: `Delete lesson "${lesson.title}"?`,
+      description:
+        watched > 0
+          ? `${watched} ${watched === 1 ? 'learner has' : 'learners have'} watched this lesson. Their watch history is kept, but their course progress will stop counting it.`
+          : 'Nobody has watched this lesson yet.',
+      confirmLabel: 'Delete lesson',
+      destructive: true,
+    });
+    if (!confirmed) return;
+
     try {
-      await mutations.deleteLesson.mutateAsync(lesson.id);
+      await mutations.deleteLesson.mutateAsync({ lessonId: lesson.id, force: watched > 0 });
       toast.success('Lesson deleted');
     } catch (err) {
+      // Someone started watching while this page was open, so the count we showed
+      // was stale. Ask again with the number the API just gave us.
+      if (err instanceof ApiError && err.code === 'LESSON_HAS_PROGRESS') {
+        const forced = await confirmDialog({
+          title: `Delete lesson "${lesson.title}"?`,
+          description: err.message,
+          confirmLabel: 'Delete anyway',
+          destructive: true,
+        });
+        if (!forced) return;
+        try {
+          await mutations.deleteLesson.mutateAsync({ lessonId: lesson.id, force: true });
+          toast.success('Lesson deleted');
+        } catch (forceErr) {
+          toast.error(forceErr instanceof Error ? forceErr.message : 'Failed to delete lesson');
+        }
+        return;
+      }
       toast.error(err instanceof Error ? err.message : 'Failed to delete lesson');
     }
   };
