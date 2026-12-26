@@ -291,11 +291,17 @@ export function useAdminCourseMutations() {
     onSuccess: invalidate,
   });
 
+  /**
+   * Refused with 409 LESSON_HAS_PROGRESS when learners have already watched the
+   * lesson, so the caller can confirm before destroying what their progress
+   * counts towards. Pass force to go ahead.
+   */
   const deleteLesson = useMutation({
-    mutationFn: (lessonId: string) =>
-      apiFetch(`/api/v1/admin/lessons/${encodeURIComponent(lessonId)}`, {
-        method: 'DELETE',
-      }),
+    mutationFn: ({ lessonId, force = false }: { lessonId: string; force?: boolean }) =>
+      apiFetch(
+        `/api/v1/admin/lessons/${encodeURIComponent(lessonId)}${force ? '?force=true' : ''}`,
+        { method: 'DELETE' },
+      ),
     onSuccess: invalidate,
   });
 

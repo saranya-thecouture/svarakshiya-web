@@ -36,6 +36,7 @@ import {
   type AdminModule,
 } from '@/hooks/useAdmin';
 import { uploadLessonVideo } from '@/hooks/useCourses';
+import { ApiError } from '@/lib/api-client';
 
 export const Route = createFileRoute('/admin/courses')({
   component: AdminCoursesPage,
@@ -1151,9 +1152,25 @@ function LessonRow({
   const handleDelete = async () => {
     if (!window.confirm(`Delete lesson "${lesson.title}"?`)) return;
     try {
-      await mutations.deleteLesson.mutateAsync(lesson.id);
+      await mutations.deleteLesson.mutateAsync({ lessonId: lesson.id });
       toast.success('Lesson deleted');
     } catch (err) {
+      // Learners have watched this one. Say so, then let the admin decide.
+      if (err instanceof ApiError && err.code === 'LESSON_HAS_PROGRESS') {
+        if (
+          !window.confirm(`${err.message}
+
+Delete "${lesson.title}" anyway?`)
+        )
+          return;
+        try {
+          await mutations.deleteLesson.mutateAsync({ lessonId: lesson.id, force: true });
+          toast.success('Lesson deleted');
+        } catch (forceErr) {
+          toast.error(forceErr instanceof Error ? forceErr.message : 'Failed to delete lesson');
+        }
+        return;
+      }
       toast.error(err instanceof Error ? err.message : 'Failed to delete lesson');
     }
   };
