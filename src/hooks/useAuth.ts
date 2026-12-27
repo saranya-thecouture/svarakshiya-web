@@ -18,6 +18,21 @@ export type AuthResponse =
   paths['/api/v1/auth/login']['post']['responses'][200]['content']['application/json'];
 export type LogoutResponse =
   paths['/api/v1/auth/logout']['post']['responses'][200]['content']['application/json'];
+export type VerifyEmailRequest = Body<'/api/v1/auth/verify-email'>;
+
+/**
+ * Register answers one of two ways: a session, or a request to confirm the
+ * address first. Which one depends on the signup_otp_required flag, so the
+ * caller has to handle both rather than assume tokens are there.
+ */
+export type RegisterResponse =
+  paths['/api/v1/auth/register']['post']['responses'][201]['content']['application/json'];
+
+export function isVerificationRequired(
+  res: RegisterResponse,
+): res is Extract<RegisterResponse, { verificationRequired: true }> {
+  return 'verificationRequired' in res;
+}
 
 const delay = (ms = 500) => new Promise((r) => setTimeout(r, ms));
 
@@ -72,7 +87,7 @@ export function useLogin() {
 export function useRegister() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (body: RegisterRequest): Promise<AuthResponse> => {
+    mutationFn: async (body: RegisterRequest): Promise<RegisterResponse> => {
       if (isLovableMode) {
         await delay();
         return authResponseMock({
@@ -82,7 +97,34 @@ export function useRegister() {
           lastName: body.lastName ?? null,
         });
       }
-      return post<AuthResponse>('/api/v1/auth/register', body);
+      return post<RegisterResponse>('/api/v1/auth/register', body);
+    },
+    onSuccess: (res) => {
+      // Nothing to store yet when the address still has to be confirmed; the
+      // session arrives from the verify call instead.
+      if (isVerificationRequired(res)) return;
+      setAuthSession({
+        accessToken: res.accessToken,
+        refreshToken: res.refreshToken,
+        user: res.user,
+      });
+      void qc.invalidateQueries();
+    },
+  });
+}
+
+export function useVerifyEmail() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: VerifyEmailRequest): Promise<AuthResponse> => {
+      if (isLovableMode) {
+        await delay();
+        return authResponseMock({ email: body.email });
+      }
+      return post<AuthResponse>('/api/v1/auth/verify-email', {
+        ...body,
+        deviceInfo: body.deviceInfo ?? getDeviceInfo(),
+      });
     },
     onSuccess: (res) => {
       setAuthSession({
@@ -91,6 +133,18 @@ export function useRegister() {
         user: res.user,
       });
       void qc.invalidateQueries();
+    },
+  });
+}
+
+export function useResendVerification() {
+  return useMutation({
+    mutationFn: async (body: { email: string }): Promise<{ sent: true }> => {
+      if (isLovableMode) {
+        await delay();
+        return { sent: true };
+      }
+      return post<{ sent: true }>('/api/v1/auth/resend-verification', body);
     },
   });
 }

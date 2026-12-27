@@ -9,9 +9,10 @@ import { GoogleButton } from '@/components/auth/GoogleButton';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { isLovableMode } from '@/config/env';
-import { useGoogleLogin, useRegister } from '@/hooks/useAuth';
+import { useGoogleLogin, useRegister, isVerificationRequired } from '@/hooks/useAuth';
 import { getAuthSession } from '@/lib/auth-session';
 import { PhoneInput, isPhoneComplete } from '@/components/ui/phone-input';
+import { VerifyEmailStep } from '@/components/auth/VerifyEmailStep';
 
 export const Route = createFileRoute('/signup')({
   beforeLoad: () => {
@@ -73,6 +74,9 @@ function SignupPage() {
   // Errors appear on submit, then follow what is typed. Before the first
   // submit nothing is shown, so the form does not scold anyone mid-word.
   const [showErrors, setShowErrors] = useState(false);
+  // Set only when the server asks for email confirmation, which swaps the form
+  // for the code step without leaving the page.
+  const [pendingEmail, setPendingEmail] = useState<string | null>(null);
 
   const collectErrors = (candidate: Form): Errors => {
     const parsed = schema.safeParse(candidate);
@@ -111,6 +115,11 @@ function SignupPage() {
       },
       {
         onSuccess: (res) => {
+          if (isVerificationRequired(res)) {
+            // The account exists but has no session yet; the code decides that.
+            setPendingEmail(res.email);
+            return;
+          }
           toast.success(`Welcome to Svarakshiya, ${res.user.firstName}!`);
           void navigate({ to: '/courses' });
         },
@@ -131,6 +140,33 @@ function SignupPage() {
       },
     );
   };
+
+  if (pendingEmail) {
+    return (
+      <AuthPanel
+        direction="right"
+        title="Check your email"
+        subtitle="One more step and your account is ready."
+        footer={
+          <>
+            Already have an account?{' '}
+            <Link to="/login" className="font-semibold text-brand hover:underline">
+              Log in
+            </Link>
+          </>
+        }
+      >
+        <VerifyEmailStep
+          email={pendingEmail}
+          onVerified={() => {
+            toast.success(`Welcome to Svarakshiya, ${form.firstName}!`);
+            void navigate({ to: '/courses' });
+          }}
+          onStartOver={() => setPendingEmail(null)}
+        />
+      </AuthPanel>
+    );
+  }
 
   return (
     <AuthPanel
