@@ -115,6 +115,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 const AUTH_ROUTES = new Set(['/login', '/signup']);
+const PUBLIC_ROUTES = new Set(['/terms', '/privacy']);
 
 const PAGE_PERMISSIONS: Record<string, string> = {
   '/courses': 'courses:read',
@@ -213,11 +214,18 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const isAuthRoute = AUTH_ROUTES.has(pathname);
+  const isPublicRoute = PUBLIC_ROUTES.has(pathname);
 
   return (
     <QueryClientProvider client={queryClient}>
       <UIProvider>
-        {isAuthRoute ? <GuestLayout /> : <ProtectedLayout pathname={pathname} />}
+        {isAuthRoute ? (
+          <GuestLayout />
+        ) : isPublicRoute ? (
+          <Outlet />
+        ) : (
+          <ProtectedLayout pathname={pathname} />
+        )}
         <SessionRevokedDialog />
         <ConfirmDialogHost />
         <Toaster position="bottom-left" />

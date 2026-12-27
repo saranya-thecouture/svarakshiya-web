@@ -229,8 +229,14 @@ function SignupPage() {
             />
             <label htmlFor="terms" className="text-xs leading-snug text-muted-foreground">
               I have read and agree to the{' '}
-              <span className="font-medium text-brand">Terms of Service</span> and{' '}
-              <span className="font-medium text-brand">Privacy Policy</span>.
+              <Link to="/terms" className="font-medium text-brand hover:underline">
+                Terms of Service
+              </Link>{' '}
+              and{' '}
+              <Link to="/privacy" className="font-medium text-brand hover:underline">
+                Privacy Policy
+              </Link>
+              .
             </label>
           </div>
           <FieldError message={errors.terms} />
