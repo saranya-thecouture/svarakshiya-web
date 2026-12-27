@@ -9,8 +9,10 @@ import { GoogleButton } from '@/components/auth/GoogleButton';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { isLovableMode } from '@/config/env';
-import { useGoogleLogin, useRegister } from '@/hooks/useAuth';
+import { useGoogleLogin, useRegister, isVerificationRequired } from '@/hooks/useAuth';
 import { getAuthSession } from '@/lib/auth-session';
+import { PhoneInput, isPhoneComplete } from '@/components/ui/phone-input';
+import { VerifyEmailStep } from '@/components/auth/VerifyEmailStep';
 
 export const Route = createFileRoute('/signup')({
   beforeLoad: () => {
@@ -37,7 +39,7 @@ const schema = z.object({
   phone: z
     .string()
     .trim()
-    .regex(/^\+?[0-9 ]{10,15}$/, 'Enter a valid phone number')
+    .refine(isPhoneComplete, 'Enter a valid number for the country you picked')
     .optional()
     .or(z.literal('')),
   password: z.string().min(8, 'At least 8 characters').max(128),
@@ -69,15 +71,35 @@ function SignupPage() {
     terms: false,
   });
   const [errors, setErrors] = useState<Errors>({});
+  // Errors appear on submit, then follow what is typed. Before the first
+  // submit nothing is shown, so the form does not scold anyone mid-word.
+  const [showErrors, setShowErrors] = useState(false);
+  // Set only when the server asks for email confirmation, which swaps the form
+  // for the code step without leaving the page.
+  const [pendingEmail, setPendingEmail] = useState<string | null>(null);
+
+  const collectErrors = (candidate: Form): Errors => {
+    const parsed = schema.safeParse(candidate);
+    if (parsed.success) return {};
+    const fieldErrors = parsed.error.flatten().fieldErrors as Record<string, string[] | undefined>;
+    return Object.fromEntries(Object.entries(fieldErrors).map(([k, v]) => [k, v?.[0]])) as Errors;
+  };
+
+  const update = (patch: Partial<Form>) => {
+    const next = { ...form, ...patch };
+    setForm(next);
+    if (showErrors) setErrors(collectErrors(next));
+  };
+
   const set = (k: keyof Form) => (e: { target: { value: string } }) =>
-    setForm({ ...form, [k]: e.target.value });
+    update({ [k]: e.target.value } as Partial<Form>);
 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
     const parsed = schema.safeParse(form);
     if (!parsed.success) {
-      const f = parsed.error.flatten().fieldErrors as Record<string, string[] | undefined>;
-      setErrors(Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v?.[0]])) as Errors);
+      setShowErrors(true);
+      setErrors(collectErrors(form));
       return;
     }
     setErrors({});
@@ -93,6 +115,11 @@ function SignupPage() {
       },
       {
         onSuccess: (res) => {
+          if (isVerificationRequired(res)) {
+            // The account exists but has no session yet; the code decides that.
+            setPendingEmail(res.email);
+            return;
+          }
           toast.success(`Welcome to Svarakshiya, ${res.user.firstName}!`);
           void navigate({ to: '/courses' });
         },
@@ -113,6 +140,33 @@ function SignupPage() {
       },
     );
   };
+
+  if (pendingEmail) {
+    return (
+      <AuthPanel
+        direction="right"
+        title="Check your email"
+        subtitle="One more step and your account is ready."
+        footer={
+          <>
+            Already have an account?{' '}
+            <Link to="/login" className="font-semibold text-brand hover:underline">
+              Log in
+            </Link>
+          </>
+        }
+      >
+        <VerifyEmailStep
+          email={pendingEmail}
+          onVerified={() => {
+            toast.success(`Welcome to Svarakshiya, ${form.firstName}!`);
+            void navigate({ to: '/courses' });
+          }}
+          onStartOver={() => setPendingEmail(null)}
+        />
+      </AuthPanel>
+    );
+  }
 
   return (
     <AuthPanel
@@ -167,17 +221,13 @@ function SignupPage() {
             error={errors.username}
             onChange={set('username')}
           />
-          <AuthField
+          <PhoneInput
             id="phone"
             label="Phone"
             optional
-            type="tel"
-            autoComplete="tel"
-            placeholder="+91 98765 43210"
-            className="h-10"
             value={form.phone}
             error={errors.phone}
-            onChange={set('phone')}
+            onChange={(e164) => update({ phone: e164 })}
           />
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -209,14 +259,20 @@ function SignupPage() {
             <Checkbox
               id="terms"
               checked={form.terms}
-              onCheckedChange={(v) => setForm({ ...form, terms: v === true })}
+              onCheckedChange={(v) => update({ terms: v === true })}
               aria-invalid={!!errors.terms}
               className="mt-0.5"
             />
             <label htmlFor="terms" className="text-xs leading-snug text-muted-foreground">
               I have read and agree to the{' '}
-              <span className="font-medium text-brand">Terms of Service</span> and{' '}
-              <span className="font-medium text-brand">Privacy Policy</span>.
+              <Link to="/terms" className="font-medium text-brand hover:underline">
+                Terms of Service
+              </Link>{' '}
+              and{' '}
+              <Link to="/privacy" className="font-medium text-brand hover:underline">
+                Privacy Policy
+              </Link>
+              .
             </label>
           </div>
           <FieldError message={errors.terms} />

@@ -28,9 +28,18 @@ import {
 
 let refreshPromise: Promise<{ session: AuthSession | null; revoked: boolean }> | null = null;
 
-function notifySessionRevoked(message?: string): void {
+/** 'revoked' means another device took the session; 'expired' means time ran out. */
+export type SessionEndReason = 'revoked' | 'expired';
+
+function notifySessionEnded(reason: SessionEndReason, message?: string): void {
   if (typeof window === 'undefined') return;
-  window.dispatchEvent(new CustomEvent(SESSION_REVOKED_EVENT, { detail: { message } }));
+  window.dispatchEvent(new CustomEvent(SESSION_REVOKED_EVENT, { detail: { message, reason } }));
+}
+
+function endReasonFor(code?: string): SessionEndReason | null {
+  if (code === 'SESSION_REVOKED') return 'revoked';
+  if (code === 'SESSION_EXPIRED') return 'expired';
+  return null;
 }
 
 async function refreshSession(): Promise<{ session: AuthSession | null; revoked: boolean }> {
@@ -41,6 +50,7 @@ async function refreshSession(): Promise<{ session: AuthSession | null; revoked:
     setAuthSession(null);
     return { session: null, revoked: false };
   }
+  const attemptedToken = current.refreshToken;
 
   refreshPromise = (async () => {
     try {
@@ -53,18 +63,25 @@ async function refreshSession(): Promise<{ session: AuthSession | null; revoked:
         }),
       });
       if (!res.ok) {
+        // Another tab may have rotated the token while this request was in
+        // flight, which revokes the one we sent. That is not a lost session:
+        // the newer token is already in storage, so adopt it rather than
+        // signing the user out of their own second tab.
+        const latest = getAuthSession();
+        if (latest?.refreshToken && latest.refreshToken !== attemptedToken) {
+          return { session: latest, revoked: false };
+        }
+
         const errBody = (await res.json().catch(() => ({}))) as {
           error?: { code?: string; message?: string };
         };
-        const isRevoked =
-          errBody.error?.code === 'SESSION_REVOKED' ||
-          errBody.error?.code === 'INVALID_REFRESH_TOKEN';
-        if (isRevoked) {
-          notifySessionRevoked(errBody.error?.message);
+        const reason = endReasonFor(errBody.error?.code);
+        if (reason) {
+          notifySessionEnded(reason, errBody.error?.message);
         } else {
           setAuthSession(null);
         }
-        return { session: null, revoked: isRevoked };
+        return { session: null, revoked: reason !== null };
       }
       const next = (await res.json()) as AuthSession;
       setAuthSession({
@@ -108,9 +125,10 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
       .clone()
       .json()
       .catch(() => ({}))) as { error?: { code?: string; message?: string } };
-    if (errBody.error?.code === 'SESSION_REVOKED') {
-      notifySessionRevoked(errBody.error.message);
-      throw new Error(errBody.error.message ?? 'Session revoked');
+    const reason = endReasonFor(errBody.error?.code);
+    if (reason) {
+      notifySessionEnded(reason, errBody.error?.message);
+      throw new Error(errBody.error?.message ?? 'Session ended');
     }
 
     const { session: refreshed } = await refreshSession();
@@ -126,8 +144,9 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
     const errBody = (await res.json().catch(() => ({}))) as {
       error?: { code?: string; message?: string };
     };
-    if (errBody.error?.code === 'SESSION_REVOKED') {
-      notifySessionRevoked(errBody.error.message);
+    const reason = endReasonFor(errBody.error?.code);
+    if (reason) {
+      notifySessionEnded(reason, errBody.error?.message);
     }
     throw new Error(errBody.error?.message ?? 'Unauthorized');
   }
