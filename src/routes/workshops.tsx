@@ -20,6 +20,7 @@ import {
 } from '@/components/ui/accordion';
 import { useBonuses, useMasterclass } from '@/hooks/useWorkshops';
 import { LiveBanner } from '@/components/community/LiveBanner';
+import { PhoneInput, isPhoneComplete } from '@/components/ui/phone-input';
 
 export const Route = createFileRoute('/workshops')({
   head: () => ({
@@ -231,6 +232,7 @@ function RegisterCard() {
   const { data: MASTERCLASS } = useMasterclass();
   const [done, setDone] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [phone, setPhone] = useState('');
 
   if (done) {
     return (
@@ -256,11 +258,12 @@ function RegisterCard() {
         const fd = new FormData(e.currentTarget);
         const name = String(fd.get('name') ?? '').trim();
         const email = String(fd.get('email') ?? '').trim();
-        const phone = String(fd.get('phone') ?? '').replace(/\D/g, '');
+        const phoneValue = phone;
         if (!name) return setError('Please enter your name.');
         if (!/^\S+@\S+\.\S+$/.test(email))
           return setError('Please enter a valid email — your Zoom invite goes here.');
-        if (phone.length < 10) return setError('Please enter a 10-digit WhatsApp number.');
+        if (!phoneValue || !isPhoneComplete(phoneValue))
+          return setError('Please enter a valid WhatsApp number for the country you picked.');
         setError(null);
         setDone(name.split(' ')[0] ?? name);
       }}
@@ -289,13 +292,6 @@ function RegisterCard() {
             placeholder: 'you@example.com',
             auto: 'email',
           },
-          {
-            name: 'phone',
-            label: 'WhatsApp number',
-            type: 'tel',
-            placeholder: '98765 43210',
-            auto: 'tel',
-          },
         ].map((f) => (
           <label key={f.name} className="block">
             <span className="text-xs font-semibold">{f.label}</span>
@@ -308,6 +304,7 @@ function RegisterCard() {
             />
           </label>
         ))}
+        <PhoneInput id="workshop-phone" label="WhatsApp number" value={phone} onChange={setPhone} />
         <label className="block">
           <span className="text-xs font-semibold">Your experience</span>
           <select

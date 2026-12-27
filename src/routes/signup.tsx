@@ -11,6 +11,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { isLovableMode } from '@/config/env';
 import { useGoogleLogin, useRegister } from '@/hooks/useAuth';
 import { getAuthSession } from '@/lib/auth-session';
+import { PhoneInput, isPhoneComplete } from '@/components/ui/phone-input';
 
 export const Route = createFileRoute('/signup')({
   beforeLoad: () => {
@@ -37,7 +38,7 @@ const schema = z.object({
   phone: z
     .string()
     .trim()
-    .regex(/^\+?[0-9 ]{10,15}$/, 'Enter a valid phone number')
+    .refine(isPhoneComplete, 'Enter a valid number for the country you picked')
     .optional()
     .or(z.literal('')),
   password: z.string().min(8, 'At least 8 characters').max(128),
@@ -167,17 +168,13 @@ function SignupPage() {
             error={errors.username}
             onChange={set('username')}
           />
-          <AuthField
+          <PhoneInput
             id="phone"
             label="Phone"
             optional
-            type="tel"
-            autoComplete="tel"
-            placeholder="+91 98765 43210"
-            className="h-10"
             value={form.phone}
             error={errors.phone}
-            onChange={set('phone')}
+            onChange={(e164) => setForm((f) => ({ ...f, phone: e164 }))}
           />
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
