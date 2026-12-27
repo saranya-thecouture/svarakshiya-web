@@ -1,5 +1,5 @@
 import 'flag-icons/css/flag-icons.min.css';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import type { CountryCode } from 'libphonenumber-js';
 import { getCountries, getCountryCallingCode, parsePhoneNumberFromString } from 'libphonenumber-js';
 import { Input } from '@/components/ui/input';
@@ -42,14 +42,6 @@ function Flag({ country, className }: { country: string; className?: string }) {
   );
 }
 
-/** Splits an E.164 number into the two controls. */
-function splitE164(value: string, fallback: CountryCode) {
-  const parsed = value ? parsePhoneNumberFromString(value) : null;
-  if (parsed?.country) return { country: parsed.country, national: parsed.nationalNumber };
-  // Half-typed, or a country libphonenumber cannot name yet: keep the digits.
-  return { country: fallback, national: value.replace(/^\+\d*/, '') };
-}
-
 export interface PhoneInputProps {
   id: string;
   label: string;
@@ -83,11 +75,28 @@ export function PhoneInput({
     [],
   );
 
-  const { country, national } = splitE164(value, defaultCountry);
+  /**
+   * The country is held here rather than read back out of `value`, because an
+   * empty number carries no country: deriving it would throw the choice away
+   * the moment the number field was blank, and snap the flag back to the
+   * default. Seeded from `value` so an existing number shows its own country.
+   */
+  const [country, setCountry] = useState<CountryCode>(
+    () => (value ? parsePhoneNumberFromString(value)?.country : undefined) ?? defaultCountry,
+  );
 
-  const emit = (nextCountry: CountryCode, nextNational: string) => {
-    const digits = nextNational.replace(/\D/g, '');
-    onChange(digits ? `+${getCountryCallingCode(nextCountry)}${digits}` : '');
+  const dial = `+${getCountryCallingCode(country)}`;
+
+  const national = useMemo(() => {
+    if (!value) return '';
+    if (value.startsWith(dial)) return value.slice(dial.length);
+    // Set from outside, or a country whose dial code has since changed.
+    return parsePhoneNumberFromString(value)?.nationalNumber ?? value.replace(/^\+/, '');
+  }, [value, dial]);
+
+  const emit = (dialCode: string, rawNational: string) => {
+    const digits = rawNational.replace(/\D/g, '');
+    onChange(digits ? `${dialCode}${digits}` : '');
   };
 
   return (
@@ -97,7 +106,14 @@ export function PhoneInput({
         {optional && <span className="text-xs font-normal text-muted-foreground">(optional)</span>}
       </Label>
       <div className="flex gap-2">
-        <Select value={country} onValueChange={(next) => emit(next as CountryCode, national)}>
+        <Select
+          value={country}
+          onValueChange={(next) => {
+            const nextCountry = next as CountryCode;
+            setCountry(nextCountry);
+            emit(`+${getCountryCallingCode(nextCountry)}`, national);
+          }}
+        >
           <SelectTrigger
             aria-label="Country calling code"
             className="h-10 w-[5.75rem] shrink-0 rounded-lg bg-background px-2"
@@ -105,7 +121,7 @@ export function PhoneInput({
             <SelectValue>
               <span className="flex items-center gap-1.5">
                 <Flag country={country} />
-                <span className="text-sm">{`+${getCountryCallingCode(country)}`}</span>
+                <span className="text-sm">{dial}</span>
               </span>
             </SelectValue>
           </SelectTrigger>
@@ -130,7 +146,7 @@ export function PhoneInput({
           className="h-10 min-w-0 flex-1 rounded-lg bg-background"
           placeholder="98765 43210"
           value={national}
-          onChange={(e) => emit(country, e.target.value)}
+          onChange={(e) => emit(dial, e.target.value)}
         />
       </div>
       {error ? <p className="mt-1.5 text-xs text-destructive">{error}</p> : null}
