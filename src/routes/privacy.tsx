@@ -25,8 +25,9 @@ function PrivacyPage() {
           ]}
         />
         <p>
-          If you sign in with Google instead, Google tells us your email address, your name and your
-          profile picture. We never see your Google password.
+          If you sign in with an outside account instead of setting a password, that provider
+          confirms the address is yours and tells us your email address, your name and your profile
+          picture. We never see your password for it.
         </p>
         <p>You may later add to your profile:</p>
         <Bullets
@@ -97,14 +98,16 @@ function PrivacyPage() {
         <Bullets
           items={[
             <>
-              <strong className="text-foreground">Razorpay</strong>, our payment provider. When you
-              pay for a course or workshop we pass them your name, email address, phone number and
-              what you are buying, so they can take the payment and raise a receipt. Your card or
-              bank details are entered on Razorpay&apos;s own page and never reach us.
+              <strong className="text-foreground">Our payment gateway</strong>. When you pay for a
+              course or workshop we pass it your name, email address, phone number and what you are
+              buying, so it can take the payment and raise a receipt. Your card or bank details are
+              entered on the gateway&apos;s own page and never reach us.
             </>,
             <>
-              <strong className="text-foreground">Google</strong>, only if you choose to sign in
-              with Google. We never send Google anything about your learning.
+              <strong className="text-foreground">Our sign-in provider</strong>, only if you choose
+              to sign in with an outside account rather than a password. It confirms the address is
+              yours and tells us your name and profile picture. We send it nothing about your
+              learning, and we never see your password for it.
             </>,
             <>
               <strong className="text-foreground">Our video streaming provider</strong>, which
@@ -123,6 +126,11 @@ function PrivacyPage() {
             </>,
           ]}
         />
+        <p>
+          We name these by what they do for us rather than by brand, so that this page stays
+          accurate if we move to a different one. If you want to know which companies we use today,
+          ask us and we will tell you.
+        </p>
         <p>
           We will also disclose information if the law requires it, or to protect the safety of our
           students and staff.

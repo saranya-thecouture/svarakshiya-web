@@ -42,8 +42,8 @@ function TermsPage() {
       <Section heading="3. Payment and refunds">
         <p>
           Prices are shown in Indian Rupees and include any taxes stated at checkout. Payments are
-          handled by Razorpay; your card and bank details are entered on their page and never reach
-          us.
+          handled by our payment gateway; your card and bank details are entered on its page and
+          never reach us.
         </p>
         <p>
           Our refund terms are shown at the point of purchase, before you pay. Please read them
