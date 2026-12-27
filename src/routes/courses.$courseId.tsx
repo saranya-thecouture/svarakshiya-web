@@ -21,6 +21,7 @@ import {
   fetchAttachmentSignedUrl,
   formatModuleUnlockDate,
   getCourseExpiryBadge,
+  useCanSeeLearnerProgress,
   useCourseDetail,
 } from '@/hooks/useCourses';
 
@@ -47,6 +48,7 @@ function CourseDetailPage() {
   const { courseId } = Route.useParams();
   const navigate = useNavigate();
   const { data: course, isLoading } = useCourseDetail(courseId);
+  const canSeeProgress = useCanSeeLearnerProgress();
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
 
   if (isLoading || !course) {
@@ -131,29 +133,52 @@ function CourseDetailPage() {
                 </div>
               )}
               <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex-1">
-                  <div className="mb-1.5 flex items-center justify-between text-sm">
-                    <span className="font-medium text-foreground">
-                      Overall progress {course.progressPercent}%
-                    </span>
-                    <span className="text-xs text-muted-foreground tabular-nums">
-                      {course.completedLessons} of {course.totalLessons} complete
-                    </span>
+                {canSeeProgress ? (
+                  // Staff progress is never recorded, so their own figure is a
+                  // permanent 0% that says nothing. The course shape — lectures
+                  // and running time — is what they came for.
+                  <div className="flex-1 text-sm text-muted-foreground">
+                    {course.totalLessons} {course.totalLessons === 1 ? 'lecture' : 'lectures'} •{' '}
+                    {formatDuration(
+                      course.modules.reduce(
+                        (acc, m) => acc + m.lessons.reduce((a, l) => a + l.durationSeconds, 0),
+                        0,
+                      ),
+                    )}
                   </div>
-                  <div className="h-2 w-full overflow-hidden rounded-full bg-surface-2">
-                    <div
-                      className="h-full rounded-full bg-brand transition-all duration-300"
-                      style={{ width: `${course.progressPercent}%` }}
-                    />
+                ) : (
+                  <div className="flex-1">
+                    <div className="mb-1.5 flex items-center justify-between text-sm">
+                      <span className="font-medium text-foreground">
+                        Overall progress {course.progressPercent}%
+                      </span>
+                      <span className="text-xs text-muted-foreground tabular-nums">
+                        {course.completedLessons} of {course.totalLessons} complete
+                      </span>
+                    </div>
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-surface-2">
+                      <div
+                        className="h-full rounded-full bg-brand transition-all duration-300"
+                        style={{ width: `${course.progressPercent}%` }}
+                      />
+                    </div>
                   </div>
-                </div>
-                <Button
-                  type="button"
-                  onClick={() => openLesson(firstIncompleteLesson?.id)}
-                  className="shrink-0 rounded-lg px-6"
-                >
-                  {course.progressPercent > 0 ? 'Continue' : 'Start learning'}
-                </Button>
+                )}
+                {canSeeProgress ? (
+                  <Button asChild type="button" className="shrink-0 rounded-lg px-6">
+                    <Link to="/courses/$courseId/progress" params={{ courseId }}>
+                      View progress
+                    </Link>
+                  </Button>
+                ) : (
+                  <Button
+                    type="button"
+                    onClick={() => openLesson(firstIncompleteLesson?.id)}
+                    className="shrink-0 rounded-lg px-6"
+                  >
+                    {course.progressPercent > 0 ? 'Continue' : 'Start learning'}
+                  </Button>
+                )}
               </div>
             </div>
           </div>
@@ -248,7 +273,12 @@ function CourseDetailPage() {
                       )}
                     </div>
                     <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                      <span className="font-semibold text-brand">{modProgress}%</span> • {modDone}/
+                      {!canSeeProgress && (
+                        <>
+                          <span className="font-semibold text-brand">{modProgress}%</span> •{' '}
+                          {modDone}/
+                        </>
+                      )}
                       {mod.lessons.length} {mod.lessons.length === 1 ? 'lecture' : 'lectures'} •{' '}
                       {formatDuration(modDuration)}
                     </span>
@@ -286,7 +316,7 @@ function CourseDetailPage() {
                               <div className="flex min-w-0 items-center gap-3">
                                 {lesson.isLocked ? (
                                   <Lock className="size-4 shrink-0 text-muted-foreground" />
-                                ) : lesson.isCompleted ? (
+                                ) : canSeeProgress ? null : lesson.isCompleted ? (
                                   <CheckCircle2 className="size-4 shrink-0 text-success" />
                                 ) : (
                                   <Circle className="size-4 shrink-0 text-muted-foreground" />
@@ -310,7 +340,7 @@ function CourseDetailPage() {
                                       Locked
                                     </span>
                                   </span>
-                                ) : (
+                                ) : canSeeProgress ? null : (
                                   <span className="flex w-12 items-center justify-end gap-2 sm:w-[100px]">
                                     <span className="hidden h-1.5 w-14 overflow-hidden rounded-full bg-surface-2 sm:inline-block">
                                       <span
