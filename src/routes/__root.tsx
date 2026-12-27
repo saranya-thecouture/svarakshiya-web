@@ -27,6 +27,7 @@ import { Toaster } from '@/components/ui/sonner';
 import { isLovableMode } from '@/config/env';
 import { useAuthSession } from '@/hooks/useAuth';
 import { useCommunityLive } from '@/hooks/useCommunity';
+import type { SessionEndReason } from '@/lib/api-client';
 import { SESSION_REVOKED_EVENT, setAuthSession } from '@/lib/auth-session';
 
 function UnauthorizedComponent() {
@@ -172,17 +173,27 @@ function GuestLayout() {
   );
 }
 
+/**
+ * Shown when the server ends a session. The heading follows the reason, because
+ * a session that merely ran out of time is not someone signing in elsewhere,
+ * and saying so alarms people who have simply been away for a week.
+ */
 function SessionRevokedDialog() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [message, setMessage] = useState(
-    'You were signed out because your account logged in on another device (only 1 active device is allowed).',
-  );
+  const [reason, setReason] = useState<SessionEndReason>('expired');
+  const [message, setMessage] = useState('Your session has ended. Please sign in again.');
 
   useEffect(() => {
     const handler = (event: Event) => {
-      const detail = (event as CustomEvent<{ message?: string }>).detail;
-      if (detail?.message) setMessage(detail.message);
+      const detail = (event as CustomEvent<{ message?: string; reason?: SessionEndReason }>).detail;
+      setReason(detail?.reason ?? 'expired');
+      setMessage(
+        detail?.message ??
+          (detail?.reason === 'revoked'
+            ? 'You have been signed out because this account signed in on another device.'
+            : 'Your session has expired. Please sign in again.'),
+      );
       setOpen(true);
     };
     window.addEventListener(SESSION_REVOKED_EVENT, handler);
@@ -199,7 +210,9 @@ function SessionRevokedDialog() {
     <AlertDialog open={open}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Signed out on this device</AlertDialogTitle>
+          <AlertDialogTitle>
+            {reason === 'revoked' ? 'Signed out on this device' : 'Session expired'}
+          </AlertDialogTitle>
           <AlertDialogDescription>{message}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
