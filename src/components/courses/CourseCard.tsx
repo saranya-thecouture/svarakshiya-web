@@ -2,7 +2,7 @@ import { CalendarDays, Clock } from 'lucide-react';
 import { useNavigate } from '@tanstack/react-router';
 import { Button } from '@/components/ui/button';
 import type { Course } from '@/data/courses';
-import { getCourseExpiryBadge, useMentor } from '@/hooks/useCourses';
+import { getCourseExpiryBadge, useCanSeeLearnerProgress, useMentor } from '@/hooks/useCourses';
 import { useUI } from '@/components/layout/ui-context';
 import { CourseThumb } from './CourseThumb';
 
@@ -10,8 +10,12 @@ export function CourseCard({ course }: { course: Course }) {
   const { openDialog } = useUI();
   const { name: MENTOR } = useMentor();
   const navigate = useNavigate();
-  const locked = course.status === 'locked';
-  const expired = course.status === 'expired';
+  // Staff open a course to moderate it, not to study it. The labels the API
+  // builds — "Start Learning", "Preview 5 Bonuses", "Unlock Course" — all
+  // speak to a learner, and two of them open dialogs that make no sense here.
+  const moderating = useCanSeeLearnerProgress();
+  const locked = !moderating && course.status === 'locked';
+  const expired = !moderating && course.status === 'expired';
   const showProgress = course.status === 'in-progress' || course.status === 'completed';
   const expiryBadge = !locked
     ? getCourseExpiryBadge(course.expiresAt, course.accessDurationDays)
@@ -19,6 +23,10 @@ export function CourseCard({ course }: { course: Course }) {
 
   const onAction = () => {
     if (expired) return;
+    if (moderating) {
+      void navigate({ to: '/courses/$courseId', params: { courseId: course.id } });
+      return;
+    }
     if (course.action === 'bonus') {
       openDialog('bonus');
       return;
@@ -104,7 +112,7 @@ export function CourseCard({ course }: { course: Course }) {
             className="h-10 w-full rounded-lg"
             onClick={onAction}
           >
-            {course.cta}
+            {moderating ? 'View course' : course.cta}
           </Button>
         </div>
       </div>
