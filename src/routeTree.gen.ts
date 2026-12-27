@@ -28,6 +28,7 @@ import { Route as AdminUsersRouteImport } from './routes/admin.users'
 import { Route as CoursesIndexRouteImport } from './routes/courses.index'
 import { Route as CoursesCourseIdRouteImport } from './routes/courses.$courseId'
 import { Route as CoursesCourseIdLearnRouteImport } from './routes/courses.$courseId_.learn'
+import { Route as CoursesCourseIdProgressRouteImport } from './routes/courses.$courseId_.progress'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -124,6 +125,11 @@ const CoursesCourseIdLearnRoute = CoursesCourseIdLearnRouteImport.update({
   path: '/$courseId/learn',
   getParentRoute: () => CoursesRoute,
 } as any)
+const CoursesCourseIdProgressRoute = CoursesCourseIdProgressRouteImport.update({
+  id: '/$courseId_/progress',
+  path: '/$courseId/progress',
+  getParentRoute: () => CoursesRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -145,6 +151,7 @@ export interface FileRoutesByFullPath {
   '/admin/': typeof AdminIndexRoute
   '/courses/': typeof CoursesIndexRoute
   '/courses/$courseId/learn': typeof CoursesCourseIdLearnRoute
+  '/courses/$courseId/progress': typeof CoursesCourseIdProgressRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -164,6 +171,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminIndexRoute
   '/courses': typeof CoursesIndexRoute
   '/courses/$courseId/learn': typeof CoursesCourseIdLearnRoute
+  '/courses/$courseId/progress': typeof CoursesCourseIdProgressRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -186,6 +194,7 @@ export interface FileRoutesById {
   '/admin/': typeof AdminIndexRoute
   '/courses/': typeof CoursesIndexRoute
   '/courses/$courseId_/learn': typeof CoursesCourseIdLearnRoute
+  '/courses/$courseId_/progress': typeof CoursesCourseIdProgressRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -209,6 +218,7 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/courses/'
     | '/courses/$courseId/learn'
+    | '/courses/$courseId/progress'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -228,6 +238,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/courses'
     | '/courses/$courseId/learn'
+    | '/courses/$courseId/progress'
   id:
     | '__root__'
     | '/'
@@ -249,6 +260,7 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/courses/'
     | '/courses/$courseId_/learn'
+    | '/courses/$courseId_/progress'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -400,6 +412,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CoursesCourseIdLearnRouteImport
       parentRoute: typeof CoursesRoute
     }
+    '/courses/$courseId_/progress': {
+      id: '/courses/$courseId_/progress'
+      path: '/$courseId/progress'
+      fullPath: '/courses/$courseId/progress'
+      preLoaderRoute: typeof CoursesCourseIdProgressRouteImport
+      parentRoute: typeof CoursesRoute
+    }
   }
 }
 
@@ -425,12 +444,14 @@ interface CoursesRouteChildren {
   CoursesCourseIdRoute: typeof CoursesCourseIdRoute
   CoursesIndexRoute: typeof CoursesIndexRoute
   CoursesCourseIdLearnRoute: typeof CoursesCourseIdLearnRoute
+  CoursesCourseIdProgressRoute: typeof CoursesCourseIdProgressRoute
 }
 
 const CoursesRouteChildren: CoursesRouteChildren = {
   CoursesCourseIdRoute: CoursesCourseIdRoute,
   CoursesIndexRoute: CoursesIndexRoute,
   CoursesCourseIdLearnRoute: CoursesCourseIdLearnRoute,
+  CoursesCourseIdProgressRoute: CoursesCourseIdProgressRoute,
 }
 
 const CoursesRouteWithChildren =

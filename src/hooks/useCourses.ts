@@ -4,12 +4,14 @@ import { isLovableMode } from '@/config/env';
 import type { Course } from '@/data/courses';
 import { apiFetch } from '@/lib/api-client';
 import { useAuthSession } from '@/lib/auth-session';
+import type { paths } from '@/types/api';
 import {
   COURSES_MOCK,
   DURATIONS_MOCK,
   MENTOR_MOCK,
   PROGRAMS_MOCK,
   courseDetailMock,
+  courseProgressMock,
   type CourseDetail,
 } from '@/mocks/courses.mock';
 
@@ -392,4 +394,43 @@ export function useMentor() {
     return { name: MENTOR_MOCK };
   }
   return { name: MENTOR_MOCK };
+}
+
+export type CourseProgressPanel =
+  paths['/api/v1/courses/{courseId}/progress']['get']['responses'][200]['content']['application/json'];
+export type LearnerProgress = CourseProgressPanel['learners'][number];
+
+/**
+ * Every learner's progress in one course, for moderation.
+ *
+ * Needs `progress:read:all`, which admin and support hold; `canSeeLearnerProgress`
+ * is how a page decides whether to offer it. Staff are left out of the list by
+ * the API, so this never shows moderators as students.
+ */
+export function useCourseProgress(courseId: string) {
+  const session = useAuthSession();
+  const query = useQuery({
+    queryKey: ['course-progress', courseId, session?.user.id ?? 'anon'],
+    enabled: !isLovableMode && !!session?.accessToken && Boolean(courseId),
+    queryFn: () =>
+      apiFetch<CourseProgressPanel>(`/api/v1/courses/${encodeURIComponent(courseId)}/progress`),
+  });
+
+  if (isLovableMode) {
+    return { data: courseProgressMock(courseId), isLoading: false, error: null };
+  }
+
+  return { data: query.data, isLoading: query.isLoading, error: query.error };
+}
+
+/**
+ * Whether this person may open the learner progress panel.
+ *
+ * Read from the permission rather than from a role name, so granting
+ * `progress:read:all` to a new role is enough and this never has to change.
+ */
+export function useCanSeeLearnerProgress(): boolean {
+  const session = useAuthSession();
+  if (isLovableMode) return true;
+  return Boolean(session?.user.permissions?.includes('progress:read:all'));
 }

@@ -979,6 +979,7 @@ export interface paths {
                             lessonProgressPercent: number;
                             isCompleted: boolean;
                             progressPercent: number;
+                            recorded: boolean;
                         };
                     };
                 };
@@ -1170,6 +1171,79 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/courses/{courseId}/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List every learner's progress in a course, for moderation */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    courseId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            course: {
+                                /** Format: uuid */
+                                id: string;
+                                title: string;
+                                lessonCount: number;
+                            };
+                            learners: {
+                                /** Format: uuid */
+                                userId: string;
+                                username: string;
+                                email: string;
+                                firstName: string | null;
+                                lastName: string | null;
+                                progressPercent: number;
+                                status: string;
+                                lessonsCompleted: number;
+                                lastActivityAt: string | null;
+                                currentLesson: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    title: string;
+                                    moduleTitle: string;
+                                    percent: number;
+                                } | null;
+                                lessons: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    title: string;
+                                    moduleTitle: string;
+                                    percent: number;
+                                    isCompleted: boolean;
+                                    watchedSeconds: number;
+                                }[];
+                            }[];
+                        };
+                    };
                 };
             };
         };

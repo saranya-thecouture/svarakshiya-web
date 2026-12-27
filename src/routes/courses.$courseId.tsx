@@ -21,6 +21,7 @@ import {
   fetchAttachmentSignedUrl,
   formatModuleUnlockDate,
   getCourseExpiryBadge,
+  useCanSeeLearnerProgress,
   useCourseDetail,
 } from '@/hooks/useCourses';
 
@@ -47,6 +48,7 @@ function CourseDetailPage() {
   const { courseId } = Route.useParams();
   const navigate = useNavigate();
   const { data: course, isLoading } = useCourseDetail(courseId);
+  const canSeeProgress = useCanSeeLearnerProgress();
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
 
   if (isLoading || !course) {
@@ -147,13 +149,21 @@ function CourseDetailPage() {
                     />
                   </div>
                 </div>
-                <Button
-                  type="button"
-                  onClick={() => openLesson(firstIncompleteLesson?.id)}
-                  className="shrink-0 rounded-lg px-6"
-                >
-                  {course.progressPercent > 0 ? 'Continue' : 'Start learning'}
-                </Button>
+                {canSeeProgress ? (
+                  <Button asChild type="button" className="shrink-0 rounded-lg px-6">
+                    <Link to="/courses/$courseId/progress" params={{ courseId }}>
+                      View progress
+                    </Link>
+                  </Button>
+                ) : (
+                  <Button
+                    type="button"
+                    onClick={() => openLesson(firstIncompleteLesson?.id)}
+                    className="shrink-0 rounded-lg px-6"
+                  >
+                    {course.progressPercent > 0 ? 'Continue' : 'Start learning'}
+                  </Button>
+                )}
               </div>
             </div>
           </div>

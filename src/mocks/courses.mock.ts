@@ -122,3 +122,60 @@ export function courseDetailMock(courseId: string): CourseDetail {
     resources: [],
   };
 }
+
+/** Shape mirrors GET /api/v1/courses/:courseId/progress for Lovable previews. */
+export function courseProgressMock(courseId: string) {
+  const lesson = (n: number, percent: number, done: boolean) => ({
+    id: `00000000-0000-4000-8000-00000000000${n}`,
+    title:
+      ['Taking Body Measurements', 'Reading a Measurement Chart', 'Drafting the Front Bodice'][
+        n - 1
+      ] ?? `Lesson ${n}`,
+    moduleTitle: 'Measurements & Drafting',
+    percent,
+    isCompleted: done,
+    watchedSeconds: Math.round((percent / 100) * 600),
+  });
+
+  return {
+    course: { id: courseId, title: '21-Day Kurti Mastery Challenge', lessonCount: 3 },
+    learners: [
+      {
+        userId: '00000000-0000-4000-8000-0000000000a1',
+        username: 'lakshmi',
+        email: 'lakshmi@example.com',
+        firstName: 'Lakshmi',
+        lastName: null,
+        progressPercent: 67,
+        status: 'active',
+        lessonsCompleted: 2,
+        lastActivityAt: new Date(Date.now() - 36e5).toISOString(),
+        currentLesson: {
+          id: '00000000-0000-4000-8000-000000000003',
+          title: 'Drafting the Front Bodice',
+          moduleTitle: 'Measurements & Drafting',
+          percent: 12,
+        },
+        lessons: [lesson(1, 100, true), lesson(2, 100, true), lesson(3, 12, false)],
+      },
+      {
+        userId: '00000000-0000-4000-8000-0000000000a2',
+        username: 'viji',
+        email: 'viji@example.com',
+        firstName: 'Viji',
+        lastName: null,
+        progressPercent: 0,
+        status: 'active',
+        lessonsCompleted: 0,
+        lastActivityAt: null,
+        currentLesson: {
+          id: '00000000-0000-4000-8000-000000000001',
+          title: 'Taking Body Measurements',
+          moduleTitle: 'Measurements & Drafting',
+          percent: 0,
+        },
+        lessons: [lesson(1, 0, false), lesson(2, 0, false), lesson(3, 0, false)],
+      },
+    ],
+  };
+}
