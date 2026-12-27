@@ -63,8 +63,8 @@ function PrivacyPage() {
           our own marketing — for example as a testimonial shown on the website or in the community.
         </p>
         <p>
-          Recordings are stored on our video hosting service and streamed through links that expire,
-          so they are not openly downloadable from the internet.
+          Recordings are stored with our video streaming provider and streamed through links that
+          expire, so they are not openly downloadable from the internet.
         </p>
         <p>
           If you appear in a recording and would rather not, write to{' '}
@@ -107,9 +107,10 @@ function PrivacyPage() {
               with Google. We never send Google anything about your learning.
             </>,
             <>
-              <strong className="text-foreground">Bunny.net</strong>, which stores and streams our
-              course videos. We send them no account data. Where a recording features you — a
-              feedback session or a testimonial, as described above — that video is stored there.
+              <strong className="text-foreground">Our video streaming provider</strong>, which
+              stores and streams our course videos. We send them no account data. Where a recording
+              features you — a feedback session or a testimonial, as described above — that video is
+              stored there.
             </>,
             <>
               <strong className="text-foreground">Our email provider</strong>, which receives your
