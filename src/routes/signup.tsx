@@ -70,15 +70,32 @@ function SignupPage() {
     terms: false,
   });
   const [errors, setErrors] = useState<Errors>({});
+  // Errors appear on submit, then follow what is typed. Before the first
+  // submit nothing is shown, so the form does not scold anyone mid-word.
+  const [showErrors, setShowErrors] = useState(false);
+
+  const collectErrors = (candidate: Form): Errors => {
+    const parsed = schema.safeParse(candidate);
+    if (parsed.success) return {};
+    const fieldErrors = parsed.error.flatten().fieldErrors as Record<string, string[] | undefined>;
+    return Object.fromEntries(Object.entries(fieldErrors).map(([k, v]) => [k, v?.[0]])) as Errors;
+  };
+
+  const update = (patch: Partial<Form>) => {
+    const next = { ...form, ...patch };
+    setForm(next);
+    if (showErrors) setErrors(collectErrors(next));
+  };
+
   const set = (k: keyof Form) => (e: { target: { value: string } }) =>
-    setForm({ ...form, [k]: e.target.value });
+    update({ [k]: e.target.value } as Partial<Form>);
 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
     const parsed = schema.safeParse(form);
     if (!parsed.success) {
-      const f = parsed.error.flatten().fieldErrors as Record<string, string[] | undefined>;
-      setErrors(Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v?.[0]])) as Errors);
+      setShowErrors(true);
+      setErrors(collectErrors(form));
       return;
     }
     setErrors({});
@@ -174,7 +191,7 @@ function SignupPage() {
             optional
             value={form.phone}
             error={errors.phone}
-            onChange={(e164) => setForm((f) => ({ ...f, phone: e164 }))}
+            onChange={(e164) => update({ phone: e164 })}
           />
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -206,7 +223,7 @@ function SignupPage() {
             <Checkbox
               id="terms"
               checked={form.terms}
-              onCheckedChange={(v) => setForm({ ...form, terms: v === true })}
+              onCheckedChange={(v) => update({ terms: v === true })}
               aria-invalid={!!errors.terms}
               className="mt-0.5"
             />

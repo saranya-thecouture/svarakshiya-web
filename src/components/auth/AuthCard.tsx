@@ -56,7 +56,7 @@ export function AuthCard({
       />
       <div className="relative rounded-2xl border bg-card p-6 text-card-foreground shadow-sm sm:p-10">
         <Link to="/" aria-label="Svarakshiya home" className="inline-flex">
-          <Brand />
+          <Brand full />
         </Link>
         <h1 className="mt-6 text-2xl font-bold tracking-tight sm:text-3xl">{title}</h1>
         <p className="mt-2 text-sm text-muted-foreground">{subtitle}</p>
@@ -91,7 +91,7 @@ export function AuthSplitFrame({ children }: { children: ReactNode }) {
           <aside className="hidden flex-col justify-between border-r border-dashed bg-surface-2/50 p-8 lg:flex">
             <div>
               <Link to="/" aria-label="Svarakshiya home" className="inline-flex items-center">
-                <Brand />
+                <Brand full />
               </Link>
               <div className="mt-8">
                 <h2 className="text-xl font-bold leading-snug tracking-tight text-foreground">
@@ -143,7 +143,7 @@ export function AuthPanel({
   return (
     <div className={`animate-in fade-in-0 duration-300 ease-out ${slide}`}>
       <Link to="/" aria-label="Svarakshiya home" className="mb-4 inline-flex lg:hidden">
-        <Brand />
+        <Brand full />
       </Link>
       <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
       <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>
