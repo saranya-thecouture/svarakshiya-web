@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { env, isLovableMode } from '@/config/env';
+import { ApiError } from '@/lib/api-client';
 import { getDeviceInfo, setAuthSession, useAuthSession } from '@/lib/auth-session';
 import { authResponseMock } from '@/mocks/auth.mock';
 import type { paths } from '@/types/api';
@@ -84,18 +85,28 @@ export function useLogin() {
   });
 }
 
+/**
+ * A Lovable preview has no API behind it, so the confirmation step is mocked
+ * rather than skipped, and accepts the same fixed code a developer's own
+ * machine does.
+ */
+const LOVABLE_STATIC_CODE = '000000';
+const LOVABLE_CODE_TTL_MINUTES = 10;
+
 export function useRegister() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (body: RegisterRequest): Promise<RegisterResponse> => {
       if (isLovableMode) {
         await delay();
-        return authResponseMock({
+        // Ask for the code here too, so the confirmation step is part of what a
+        // Lovable preview shows. Returning a session would hide a whole screen
+        // from the one place the design is reviewed.
+        return {
+          verificationRequired: true as const,
           email: body.email,
-          username: body.username,
-          firstName: body.firstName,
-          lastName: body.lastName ?? null,
-        });
+          expiresAt: new Date(Date.now() + LOVABLE_CODE_TTL_MINUTES * 60_000).toISOString(),
+        };
       }
       return post<RegisterResponse>('/api/v1/auth/register', body);
     },
@@ -119,6 +130,15 @@ export function useVerifyEmail() {
     mutationFn: async (body: VerifyEmailRequest): Promise<AuthResponse> => {
       if (isLovableMode) {
         await delay();
+        // The same fixed code a local API accepts, and a wrong one still fails,
+        // so the error state can be seen in a preview as well.
+        if (body.code !== LOVABLE_STATIC_CODE) {
+          throw new ApiError(
+            `That code is not right. Use ${LOVABLE_STATIC_CODE} in preview.`,
+            400,
+            'VERIFICATION_CODE_INVALID',
+          );
+        }
         return authResponseMock({ email: body.email });
       }
       return post<AuthResponse>('/api/v1/auth/verify-email', {
