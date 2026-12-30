@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { createFileRoute } from '@tanstack/react-router';
-import { Eye, Flag, Mail, Plus, Send, Sliders, Trash2 } from 'lucide-react';
+import { CreditCard, Eye, Flag, Mail, Plus, Send, Sliders, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { type AdminPlan, useAdminPlans, useUpdateAdminPlan } from '@/hooks/usePayments';
 import {
   type AdminAppPreference,
   type AdminFeatureFlag,
@@ -25,7 +26,7 @@ export const Route = createFileRoute('/admin/config')({
   component: AdminConfigPage,
 });
 
-type SectionTab = 'flags' | 'prefs' | 'templates';
+type SectionTab = 'flags' | 'prefs' | 'templates' | 'plans';
 
 function AdminConfigPage() {
   const [section, setSection] = useState<SectionTab>('flags');
@@ -37,6 +38,7 @@ function AdminConfigPage() {
           { id: 'flags' as const, label: 'Feature Flags', icon: Flag },
           { id: 'prefs' as const, label: 'App Preferences', icon: Sliders },
           { id: 'templates' as const, label: 'Email & Message Templates', icon: Mail },
+          { id: 'plans' as const, label: 'Plans & Pricing', icon: CreditCard },
         ].map((item) => {
           const Icon = item.icon;
           const active = section === item.id;
@@ -61,6 +63,7 @@ function AdminConfigPage() {
       {section === 'flags' && <FeatureFlagsPanel />}
       {section === 'prefs' && <AppPreferencesPanel />}
       {section === 'templates' && <TemplatesPanel />}
+      {section === 'plans' && <PlansPanel />}
     </div>
   );
 }
@@ -701,6 +704,110 @@ function TemplatesPanel() {
             )}
           </form>
         )}
+      </div>
+    </div>
+  );
+}
+
+function PlansPanel() {
+  const { data, isLoading } = useAdminPlans();
+  const updatePlan = useUpdateAdminPlan();
+
+  if (isLoading) {
+    return <div className="p-6 text-xs text-muted-foreground">Loading membership plans...</div>;
+  }
+
+  return (
+    <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+      {(data?.plans ?? []).map((plan) => (
+        <PlanRow
+          key={plan.id}
+          plan={plan}
+          onSave={async (patch) => {
+            try {
+              await updatePlan.mutateAsync({ planId: plan.id, ...patch });
+              toast.success(`Updated ${plan.name}`);
+            } catch (err) {
+              toast.error(err instanceof Error ? err.message : 'Failed to update plan');
+            }
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
+function PlanRow({
+  plan,
+  onSave,
+}: {
+  plan: AdminPlan;
+  onSave: (patch: {
+    name?: string;
+    pricePaise?: number;
+    billingLabel?: string;
+    isActive?: boolean;
+  }) => Promise<void>;
+}) {
+  const [name, setName] = useState(plan.name);
+  const [priceInr, setPriceInr] = useState(String(Math.round(plan.pricePaise / 100)));
+  const [billingLabel, setBillingLabel] = useState(plan.billingLabel);
+  const [isActive, setIsActive] = useState(plan.isActive);
+
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-4 p-4">
+      <div className="min-w-[180px]">
+        <div className="flex items-center gap-2">
+          <code className="rounded bg-surface-2 px-2 py-0.5 text-xs font-semibold text-foreground">
+            {plan.slug}
+          </code>
+          <span className="text-[11px] text-muted-foreground">Rank {plan.rank}</span>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <input
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          className="h-8 w-44 rounded-lg border border-border bg-background px-2.5 text-xs text-foreground"
+        />
+        <div className="flex items-center gap-1">
+          <span className="text-xs text-muted-foreground">₹</span>
+          <input
+            type="number"
+            min={1}
+            value={priceInr}
+            onChange={(e) => setPriceInr(e.target.value)}
+            className="h-8 w-24 rounded-lg border border-border bg-background px-2.5 text-xs text-foreground tabular-nums"
+          />
+        </div>
+        <input
+          value={billingLabel}
+          onChange={(e) => setBillingLabel(e.target.value)}
+          className="h-8 w-36 rounded-lg border border-border bg-background px-2.5 text-xs text-foreground"
+        />
+        <label className="inline-flex items-center gap-1.5 px-2 text-xs text-foreground">
+          <input
+            type="checkbox"
+            checked={isActive}
+            onChange={(e) => setIsActive(e.target.checked)}
+          />
+          Active
+        </label>
+        <button
+          type="button"
+          onClick={() =>
+            void onSave({
+              name: name.trim(),
+              pricePaise: Math.max(100, Math.round(Number(priceInr) * 100)),
+              billingLabel: billingLabel.trim(),
+              isActive,
+            })
+          }
+          className="rounded-lg bg-brand px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-hover"
+        >
+          Save
+        </button>
       </div>
     </div>
   );
