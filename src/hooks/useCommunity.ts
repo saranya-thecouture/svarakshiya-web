@@ -103,6 +103,11 @@ export interface CommunityPolicyOption {
   policyType: string;
 }
 
+/** Close code the API uses when it rejects the token (community.ws.ts). */
+const WS_AUTH_REJECTED = 4001;
+const WS_RECONNECT_BASE_MS = 1000;
+const WS_RECONNECT_MAX_MS = 30000;
+
 const MOCK_POST_POLICIES: CommunityPolicyOption[] = [
   {
     id: 'mock-post-no-comments',
@@ -487,12 +492,17 @@ export function useCommunityLive(onNewPost?: (channelIds: string[]) => void): vo
     let closedByEffect = false;
     let reconnectTimer: number | undefined;
     let socket: WebSocket | null = null;
+    let reconnectAttempts = 0;
     const queryKey = ['community-posts', session.user.id];
 
     const connect = () => {
       const wsBase = env.apiUrl.replace(/^http/, 'ws').replace(/\/$/, '');
       const url = `${wsBase}/api/v1/community/ws?token=${encodeURIComponent(session.accessToken)}`;
       socket = new WebSocket(url);
+
+      socket.onopen = () => {
+        reconnectAttempts = 0;
+      };
 
       socket.onmessage = (event) => {
         try {
@@ -618,10 +628,27 @@ export function useCommunityLive(onNewPost?: (channelIds: string[]) => void): vo
         }
       };
 
-      socket.onclose = () => {
-        if (!closedByEffect) {
-          reconnectTimer = window.setTimeout(connect, 4000);
+      socket.onclose = (event) => {
+        if (closedByEffect) {
+          return;
         }
+
+        // 4001 is the server refusing the token (community.ws.ts). Retrying
+        // with the same token cannot succeed, and a refreshed one re-runs this
+        // effect anyway, since session.accessToken is a dependency.
+        if (event.code === WS_AUTH_REJECTED) {
+          return;
+        }
+
+        // A flat retry meant that an endpoint which could never succeed — as
+        // ours could not while nginx was dropping the upgrade — was hit every
+        // few seconds by every open tab, for as long as it stayed open. Backing
+        // off keeps a brief network blip cheap to recover from while a genuine
+        // outage costs one attempt every half minute.
+        const base = Math.min(WS_RECONNECT_MAX_MS, WS_RECONNECT_BASE_MS * 2 ** reconnectAttempts);
+        const jitter = base * 0.25 * (Math.random() * 2 - 1);
+        reconnectAttempts += 1;
+        reconnectTimer = window.setTimeout(connect, Math.round(base + jitter));
       };
     };
 
