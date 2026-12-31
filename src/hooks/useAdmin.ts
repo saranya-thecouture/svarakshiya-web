@@ -686,3 +686,66 @@ export function useAdminRbacMutations() {
 
   return { createUser, updateUserRoles, updateUserStatus, updateRolePermissions };
 }
+
+/* ------------------------------------------------------------------ *
+ * Workshops: paid seats, abandoned attempts, and interest sign-ups.
+ * ------------------------------------------------------------------ */
+
+export interface AdminWorkshopRegistration {
+  id: string;
+  program: string;
+  programTitle: string;
+  fullName: string;
+  email: string;
+  whatsapp: string;
+  skillLevel: string | null;
+  amountInr: number | null;
+  razorpayOrderId: string | null;
+  razorpayPaymentId: string | null;
+  /** `paid` once the money cleared; `pending` or `failed` otherwise. */
+  status: string;
+  passId: string | null;
+  failureReason: string | null;
+  paidAt: string | null;
+  createdAt: string;
+}
+
+export interface AdminProgramInterest {
+  id: string;
+  program: string;
+  programTitle: string;
+  fullName: string;
+  email: string;
+  whatsapp: string;
+  skillLevel: string | null;
+  /** The address already belongs to an account: an existing learner, not a new lead. */
+  hasAccount: boolean;
+  source: string | null;
+  contactedAt: string | null;
+  notes: string | null;
+  createdAt: string;
+}
+
+export function useAdminWorkshopRegistrations() {
+  const session = useAuthSession();
+  const canAdmin = Boolean(session?.user.permissions?.includes('admin:access'));
+  return useQuery({
+    queryKey: ['admin-workshop-registrations'],
+    enabled: !isLovableMode && !!session?.accessToken && canAdmin,
+    queryFn: () =>
+      apiFetch<{ registrations: AdminWorkshopRegistration[] }>(
+        '/api/v1/admin/workshops/registrations',
+      ),
+  });
+}
+
+export function useAdminProgramInterests() {
+  const session = useAuthSession();
+  const canAdmin = Boolean(session?.user.permissions?.includes('admin:access'));
+  return useQuery({
+    queryKey: ['admin-program-interests'],
+    enabled: !isLovableMode && !!session?.accessToken && canAdmin,
+    queryFn: () =>
+      apiFetch<{ interests: AdminProgramInterest[] }>('/api/v1/admin/workshops/interests'),
+  });
+}
