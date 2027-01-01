@@ -37,10 +37,11 @@ function formatDate(iso: string | null): string {
   });
 }
 
-function formatAmount(paise: number | null): string {
-  if (paise === null) return '—';
-  // amountInr is stored in paise, as Razorpay sends it.
-  return `₹${(paise / 100).toLocaleString('en-IN')}`;
+function formatAmount(rupees: number | null): string {
+  if (rupees === null) return '—';
+  // amount_inr is rupees. Razorpay works in paise, but the column does not:
+  // create-order multiplies by 100 on its way out and stores the rupee figure.
+  return `₹${rupees.toLocaleString('en-IN')}`;
 }
 
 /**
