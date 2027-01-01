@@ -726,6 +726,77 @@ export interface AdminProgramInterest {
   createdAt: string;
 }
 
+/** A thing people can register for: its price, whether it is open, what it grants. */
+export interface AdminProgram {
+  id: string;
+  slug: string;
+  title: string;
+  description: string | null;
+  priceInr: number;
+  /** Strike-through price, display only. */
+  mrpInr: number | null;
+  /** `open` takes payment; `closed` collects interest instead. */
+  registrationMode: 'open' | 'closed';
+  /** The SVK in SVK-1006. */
+  passPrefix: string;
+  accessDurationDays: number | null;
+  isActive: boolean;
+  /** Roles a paid registration grants. Empty means it grants nothing. */
+  roleSlugs: string[];
+  createdAt: string;
+}
+
+/** Everything a registration set needs, sent whole on both create and update. */
+export interface AdminProgramInput {
+  slug: string;
+  title: string;
+  description?: string | null;
+  priceInr: number;
+  mrpInr?: number | null;
+  registrationMode: 'open' | 'closed';
+  passPrefix: string;
+  accessDurationDays?: number | null;
+  isActive: boolean;
+  roleSlugs: string[];
+}
+
+export function useAdminPrograms() {
+  const session = useAuthSession();
+  const canAdmin = Boolean(session?.user.permissions?.includes('admin:access'));
+  return useQuery({
+    queryKey: ['admin-programs'],
+    enabled: !isLovableMode && !!session?.accessToken && canAdmin,
+    queryFn: () => apiFetch<{ programs: AdminProgram[] }>('/api/v1/admin/workshops/programs'),
+  });
+}
+
+export function useAdminProgramMutations() {
+  const queryClient = useQueryClient();
+  const invalidate = () => {
+    void queryClient.invalidateQueries({ queryKey: ['admin-programs'] });
+  };
+
+  const createProgram = useMutation({
+    mutationFn: (body: AdminProgramInput) =>
+      apiFetch<{ id: string }>('/api/v1/admin/workshops/programs', {
+        method: 'POST',
+        body: JSON.stringify(body),
+      }),
+    onSuccess: invalidate,
+  });
+
+  const updateProgram = useMutation({
+    mutationFn: ({ id, ...body }: AdminProgramInput & { id: string }) =>
+      apiFetch(`/api/v1/admin/workshops/programs/${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        body: JSON.stringify(body),
+      }),
+    onSuccess: invalidate,
+  });
+
+  return { createProgram, updateProgram };
+}
+
 export function useAdminWorkshopRegistrations() {
   const session = useAuthSession();
   const canAdmin = Boolean(session?.user.permissions?.includes('admin:access'));

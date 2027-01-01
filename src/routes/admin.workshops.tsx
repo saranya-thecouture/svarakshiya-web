@@ -7,9 +7,11 @@ import {
   Mail,
   MessageCircle,
   Search,
+  SlidersHorizontal,
   Sparkles,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { RegistrationSets } from '@/components/admin/RegistrationSets';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -146,9 +148,9 @@ function AdminWorkshopsPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold text-foreground">Workshop registrations</h2>
+          <h2 className="text-lg font-bold text-foreground">Workshops &amp; leads</h2>
           <p className="text-xs text-muted-foreground">
-            Everyone who started a booking on the public site, whether or not they paid.
+            What the public pages offer, and everyone who responded to them.
           </p>
         </div>
         <div className="relative w-full max-w-xs">
@@ -165,6 +167,10 @@ function AdminWorkshopsPage() {
 
       <Tabs defaultValue="paid">
         <TabsList>
+          <TabsTrigger value="sets" className="gap-2">
+            <SlidersHorizontal className="size-4" />
+            Registration sets
+          </TabsTrigger>
           <TabsTrigger value="paid" className="gap-2">
             <BadgeCheck className="size-4" />
             Registered
@@ -181,6 +187,10 @@ function AdminWorkshopsPage() {
             <Badge variant="secondary">{filteredInterests.length}</Badge>
           </TabsTrigger>
         </TabsList>
+
+        <TabsContent value="sets" className="mt-4">
+          <RegistrationSets />
+        </TabsContent>
 
         <TabsContent value="paid" className="mt-4">
           <PaidTable rows={paid} loading={regLoading} />
