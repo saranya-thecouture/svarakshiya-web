@@ -284,6 +284,12 @@ export interface paths {
                                 permissions: string[];
                                 maxRank: number;
                             };
+                        } | {
+                            /** @enum {boolean} */
+                            verificationRequired: true;
+                            /** Format: email */
+                            email: string;
+                            expiresAt: string;
                         };
                     };
                 };
@@ -4504,6 +4510,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/workshops/interest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Register interest in a future session of a programme */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        program: "3-hour-kurti-masterclass" | "2-day-blouse-masterclass";
+                        fullName: string;
+                        /** Format: email */
+                        email: string;
+                        whatsapp: string;
+                        /** @enum {string} */
+                        skillLevel?: "Beginner" | "Intermediate" | "Advanced";
+                        source?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/workshops/registrations": {
         parameters: {
             query?: never;
@@ -4512,6 +4566,40 @@ export interface paths {
             cookie?: never;
         };
         /** List workshop registrations and Razorpay payment statuses */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/workshops/interests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List people who asked to hear about a future session */
         get: {
             parameters: {
                 query?: never;

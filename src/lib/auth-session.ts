@@ -1,8 +1,11 @@
 import { useSyncExternalStore } from 'react';
 import type { paths } from '@/types/api';
 
-export type AuthUser =
-  paths['/api/v1/auth/login']['post']['responses']['200']['content']['application/json']['user'];
+// Sign-in can answer without a session, so pick the branch that has one.
+export type AuthUser = Extract<
+  paths['/api/v1/auth/login']['post']['responses']['200']['content']['application/json'],
+  { accessToken: string }
+>['user'];
 
 export interface AuthSession {
   accessToken: string;
