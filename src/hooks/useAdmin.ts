@@ -23,6 +23,12 @@ export interface AdminLesson {
   title: string;
   description: string | null;
   durationSeconds: number;
+  /** 'recording' is completed by watching; 'live' by staff marking it. */
+  kind: string;
+  /** When the live session runs. */
+  sessionAt: string | null;
+  /** Set once staff confirm the session happened, for every learner at once. */
+  liveCompletedAt: string | null;
   practicePrompt: string | null;
   videoProviderId: string | null;
   isFreePreview: boolean;
@@ -243,6 +249,8 @@ export function useAdminCourseMutations() {
       title: string;
       description?: string | null;
       durationSeconds?: number;
+      kind?: 'recording' | 'live';
+      sessionAt?: string | null;
       practicePrompt?: string | null;
       isFreePreview?: boolean;
       position?: number;
@@ -264,6 +272,8 @@ export function useAdminCourseMutations() {
       title?: string;
       description?: string | null;
       durationSeconds?: number;
+      kind?: 'recording' | 'live';
+      sessionAt?: string | null;
       practicePrompt?: string | null;
       isFreePreview?: boolean;
       position?: number;
@@ -271,6 +281,21 @@ export function useAdminCourseMutations() {
       apiFetch(`/api/v1/admin/lessons/${encodeURIComponent(lessonId)}`, {
         method: 'PATCH',
         body: JSON.stringify(body),
+      }),
+    onSuccess: invalidate,
+  });
+
+  /**
+   * Marks a live session as having happened, for every learner at once.
+   *
+   * Lessons unlock in order, so a session nobody can watch locks everything
+   * after it. This is the release. One row changes.
+   */
+  const setLiveCompletion = useMutation({
+    mutationFn: ({ lessonId, completed }: { lessonId: string; completed: boolean }) =>
+      apiFetch(`/api/v1/admin/lessons/${encodeURIComponent(lessonId)}/live-completion`, {
+        method: 'POST',
+        body: JSON.stringify({ completed }),
       }),
     onSuccess: invalidate,
   });
@@ -395,6 +420,7 @@ export function useAdminCourseMutations() {
     reorderModules,
     createLesson,
     updateLesson,
+    setLiveCompletion,
     deleteLesson,
     reorderLessons,
     attachResource,

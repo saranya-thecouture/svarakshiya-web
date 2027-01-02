@@ -901,6 +901,9 @@ export interface paths {
                                     title: string;
                                     description: string | null;
                                     durationSeconds: number;
+                                    kind: string;
+                                    sessionAt: string | null;
+                                    liveCompletedAt: string | null;
                                     practicePrompt: string | null;
                                     videoProviderId: string | null;
                                     isFreePreview: boolean;
@@ -2756,6 +2759,48 @@ export interface paths {
         };
         trace?: never;
     };
+    "/api/v1/admin/lessons/{lessonId}/live-completion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark or unmark a live session as completed for every learner */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    lessonId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        completed: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/modules/{moduleId}/lessons": {
         parameters: {
             query?: never;
@@ -2782,6 +2827,13 @@ export interface paths {
                         description?: string | null;
                         /** @default 0 */
                         durationSeconds?: number;
+                        /**
+                         * @default recording
+                         * @enum {string}
+                         */
+                        kind?: "recording" | "live";
+                        /** Format: date-time */
+                        sessionAt?: string | null;
                         practicePrompt?: string | null;
                         /** @default false */
                         isFreePreview?: boolean;
@@ -2861,6 +2913,10 @@ export interface paths {
                         title?: string;
                         description?: string | null;
                         durationSeconds?: number;
+                        /** @enum {string} */
+                        kind?: "recording" | "live";
+                        /** Format: date-time */
+                        sessionAt?: string | null;
                         practicePrompt?: string | null;
                         isFreePreview?: boolean;
                         position?: number;
