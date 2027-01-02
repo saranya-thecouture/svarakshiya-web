@@ -284,6 +284,12 @@ export interface paths {
                                 permissions: string[];
                                 maxRank: number;
                             };
+                        } | {
+                            /** @enum {boolean} */
+                            verificationRequired: true;
+                            /** Format: email */
+                            email: string;
+                            expiresAt: string;
                         };
                     };
                 };
