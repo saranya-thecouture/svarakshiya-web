@@ -6,6 +6,7 @@ import {
   FolderPlus,
   GripVertical,
   Paperclip,
+  Radio,
   Pencil,
   Plus,
   Trash2,
@@ -783,6 +784,8 @@ function ModuleCard({
   const [addingLesson, setAddingLesson] = useState(false);
   const [lessonTitle, setLessonTitle] = useState('');
   const [lessonDuration, setLessonDuration] = useState('0');
+  const [lessonKind, setLessonKind] = useState<'recording' | 'live'>('recording');
+  const [lessonSessionAt, setLessonSessionAt] = useState('');
   const [lessonDesc, setLessonDesc] = useState('');
 
   const handleDropOnModule = async (e: React.DragEvent) => {
@@ -898,11 +901,17 @@ function ModuleCard({
         moduleId: mod.id,
         title: lessonTitle.trim(),
         description: lessonDesc.trim() || null,
-        durationSeconds: Math.max(0, Number(lessonDuration) || 0),
+        kind: lessonKind,
+        // A live session has no video, so a duration would be a fiction.
+        durationSeconds: lessonKind === 'live' ? 0 : Math.max(0, Number(lessonDuration) || 0),
+        sessionAt:
+          lessonKind === 'live' && lessonSessionAt ? new Date(lessonSessionAt).toISOString() : null,
       });
       setLessonTitle('');
       setLessonDesc('');
       setLessonDuration('0');
+      setLessonKind('recording');
+      setLessonSessionAt('');
       setAddingLesson(false);
       toast.success('Lesson added');
     } catch (err) {
@@ -1021,13 +1030,47 @@ function ModuleCard({
               className="sm:col-span-2"
               required
             />
-            <Input
-              type="number"
-              min={0}
-              value={lessonDuration}
-              onChange={(e) => setLessonDuration(e.target.value)}
-              placeholder="Duration (sec)"
-            />
+            {lessonKind === 'live' ? (
+              <Input
+                type="datetime-local"
+                value={lessonSessionAt}
+                onChange={(e) => setLessonSessionAt(e.target.value)}
+                aria-label="Session date and time"
+              />
+            ) : (
+              <Input
+                type="number"
+                min={0}
+                value={lessonDuration}
+                onChange={(e) => setLessonDuration(e.target.value)}
+                placeholder="Duration (sec)"
+              />
+            )}
+          </div>
+          <div className="flex items-center gap-4 text-sm">
+            <label className="flex cursor-pointer items-center gap-2">
+              <input
+                type="radio"
+                name="lesson-kind"
+                checked={lessonKind === 'recording'}
+                onChange={() => setLessonKind('recording')}
+              />
+              Recording
+            </label>
+            <label className="flex cursor-pointer items-center gap-2">
+              <input
+                type="radio"
+                name="lesson-kind"
+                checked={lessonKind === 'live'}
+                onChange={() => setLessonKind('live')}
+              />
+              Live session
+            </label>
+            {lessonKind === 'live' && (
+              <span className="text-xs text-muted-foreground">
+                No video. You mark it done once the session has run.
+              </span>
+            )}
           </div>
           <Input
             value={lessonDesc}
@@ -1103,6 +1146,32 @@ function LessonRow({
   const resourceRef = useRef<HTMLInputElement>(null);
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState(lesson.title);
+
+  /**
+   * Releases a live session for everyone, or takes it back.
+   *
+   * Reopening is the one worth warning about: every lesson after it locks
+   * again for every learner who had not got past it on their own.
+   */
+  const handleToggleLive = async () => {
+    const completed = !lesson.liveCompletedAt;
+    if (!completed) {
+      const confirmed = await confirmDialog({
+        title: `Reopen "${lesson.title}"?`,
+        description:
+          'Learners will no longer count this session as done, and the lessons after it lock again.',
+        confirmLabel: 'Reopen session',
+        destructive: true,
+      });
+      if (!confirmed) return;
+    }
+    try {
+      await mutations.setLiveCompletion.mutateAsync({ lessonId: lesson.id, completed });
+      toast.success(completed ? 'Session marked done for everyone' : 'Session reopened');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to update the session');
+    }
+  };
   const [desc, setDesc] = useState(lesson.description ?? '');
   const [targetModId, setTargetModId] = useState(currentModuleId);
 
@@ -1266,7 +1335,20 @@ function LessonRow({
               <div className="min-w-0">
                 <div className="truncate text-xs font-semibold text-foreground">{lesson.title}</div>
                 <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
-                  {lesson.videoProviderId ? (
+                  {lesson.kind === 'live' ? (
+                    <>
+                      <span className="inline-flex items-center gap-1 font-semibold text-brand">
+                        <Radio className="size-3" /> Live session
+                      </span>
+                      {lesson.liveCompletedAt ? (
+                        <span className="inline-flex items-center gap-1 text-success">
+                          <CheckCircle2 className="size-3" /> Session done
+                        </span>
+                      ) : (
+                        <span>Not yet held — later lessons stay locked</span>
+                      )}
+                    </>
+                  ) : lesson.videoProviderId ? (
                     <span className="inline-flex items-center gap-1 text-success">
                       <CheckCircle2 className="size-3" /> Video linked
                     </span>
@@ -1280,6 +1362,19 @@ function LessonRow({
             </div>
 
             <div className="flex flex-wrap items-center gap-1">
+              {lesson.kind === 'live' && (
+                <Button
+                  type="button"
+                  variant={lesson.liveCompletedAt ? 'outline' : 'default'}
+                  size="sm"
+                  disabled={mutations.setLiveCompletion.isPending}
+                  onClick={handleToggleLive}
+                  className="h-7 gap-1 text-xs"
+                >
+                  <Radio className="size-3" />
+                  {lesson.liveCompletedAt ? 'Reopen session' : 'Mark session done'}
+                </Button>
+              )}
               <input
                 ref={resourceRef}
                 type="file"

@@ -19,6 +19,12 @@ export interface CourseLessonDetail {
   title: string;
   description: string | null;
   durationSeconds: number;
+  /** 'recording' or 'live'. A live session has no video to watch. */
+  kind?: string;
+  /** When a live session runs, shown in place of a duration. */
+  sessionAt?: string | null;
+  /** Set once staff confirm the session happened. */
+  liveCompletedAt?: string | null;
   practicePrompt: string | null;
   videoProviderId: string | null;
   isFreePreview: boolean;

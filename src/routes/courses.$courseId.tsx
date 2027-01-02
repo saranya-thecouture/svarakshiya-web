@@ -10,6 +10,7 @@ import {
   FileText,
   Lock,
   PlayCircle,
+  Radio,
 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -31,6 +32,23 @@ export const Route = createFileRoute('/courses/$courseId')({
   }),
   component: CourseDetailPage,
 });
+
+/**
+ * When a live session runs, in place of a duration it does not have.
+ *
+ * A date with no year reads as soon; one in another year needs the year to
+ * mean anything. Undated sessions say so rather than showing nothing.
+ */
+function formatSessionDate(iso: string | null): string {
+  if (!iso) return 'Date to be announced';
+  const when = new Date(iso);
+  const thisYear = when.getFullYear() === new Date().getFullYear();
+  return when.toLocaleDateString(undefined, {
+    day: 'numeric',
+    month: 'short',
+    ...(thisYear ? {} : { year: 'numeric' }),
+  });
+}
 
 function formatDuration(totalSeconds: number): string {
   if (totalSeconds <= 0) return '0min';
@@ -333,7 +351,17 @@ function CourseDetailPage() {
                                     Resources ({lesson.resources.length})
                                   </span>
                                 )}
-                                <span>{formatDuration(lesson.durationSeconds)}</span>
+                                {lesson.kind === 'live' ? (
+                                  <>
+                                    <span className="inline-flex items-center gap-1 rounded-full bg-brand/10 px-2 py-0.5 text-[11px] font-semibold text-brand">
+                                      <Radio className="size-3" />
+                                      Live
+                                    </span>
+                                    <span>{formatSessionDate(lesson.sessionAt ?? null)}</span>
+                                  </>
+                                ) : (
+                                  <span>{formatDuration(lesson.durationSeconds)}</span>
+                                )}
                                 {lesson.isLocked ? (
                                   <span className="flex w-12 justify-end sm:w-[100px]">
                                     <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
