@@ -6,9 +6,10 @@ import { z } from 'zod';
 import { AuthDivider, AuthPanel } from '@/components/auth/AuthCard';
 import { AuthField } from '@/components/auth/fields';
 import { GoogleButton } from '@/components/auth/GoogleButton';
+import { VerifyEmailStep } from '@/components/auth/VerifyEmailStep';
 import { Button } from '@/components/ui/button';
 import { isLovableMode } from '@/config/env';
-import { useGoogleLogin, useLogin } from '@/hooks/useAuth';
+import { isVerificationRequired, useGoogleLogin, useLogin } from '@/hooks/useAuth';
 import { getAuthSession } from '@/lib/auth-session';
 
 export const Route = createFileRoute('/login')({
@@ -32,6 +33,7 @@ function LoginPage() {
   const google = useGoogleLogin();
   const [form, setForm] = useState({ identifier: '', password: '' });
   const [errors, setErrors] = useState<Partial<Record<keyof typeof form, string>>>({});
+  const [pendingEmail, setPendingEmail] = useState<string | null>(null);
 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -44,6 +46,12 @@ function LoginPage() {
     setErrors({});
     login.mutate(parsed.data, {
       onSuccess: (res) => {
+        // The password was right but the address was never confirmed. A code
+        // is already on its way, so finish here rather than send them away.
+        if (isVerificationRequired(res)) {
+          setPendingEmail(res.email);
+          return;
+        }
         toast.success(`Welcome back, ${res.user.firstName}!`);
         void navigate({ to: '/courses' });
       },
@@ -63,6 +71,37 @@ function LoginPage() {
       },
     );
   };
+
+  if (pendingEmail) {
+    return (
+      <AuthPanel
+        direction="left"
+        title="Confirm your email"
+        subtitle="This account was never finished. Enter the code and you are in."
+        footer={
+          <>
+            Wrong account?{' '}
+            <button
+              type="button"
+              onClick={() => setPendingEmail(null)}
+              className="font-semibold text-brand hover:underline"
+            >
+              Back to log in
+            </button>
+          </>
+        }
+      >
+        <VerifyEmailStep
+          email={pendingEmail}
+          onVerified={() => {
+            toast.success('Welcome back!');
+            void navigate({ to: '/courses' });
+          }}
+          onStartOver={() => setPendingEmail(null)}
+        />
+      </AuthPanel>
+    );
+  }
 
   return (
     <AuthPanel

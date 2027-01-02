@@ -15,8 +15,12 @@ export type LoginRequest = Body<'/api/v1/auth/login'>;
 export type RegisterRequest = Body<'/api/v1/auth/register'>;
 export type GoogleLoginRequest = Body<'/api/v1/auth/google'>;
 export type LogoutRequest = Body<'/api/v1/auth/logout'>;
-export type AuthResponse =
+/** Sign-in answers with a session, or with a request to confirm the address. */
+export type LoginResponse =
   paths['/api/v1/auth/login']['post']['responses'][200]['content']['application/json'];
+
+/** Just the session half, which is what everything downstream stores. */
+export type AuthResponse = Extract<LoginResponse, { accessToken: string }>;
 export type LogoutResponse =
   paths['/api/v1/auth/logout']['post']['responses'][200]['content']['application/json'];
 export type VerifyEmailRequest = Body<'/api/v1/auth/verify-email'>;
@@ -29,9 +33,9 @@ export type VerifyEmailRequest = Body<'/api/v1/auth/verify-email'>;
 export type RegisterResponse =
   paths['/api/v1/auth/register']['post']['responses'][201]['content']['application/json'];
 
-export function isVerificationRequired(
-  res: RegisterResponse,
-): res is Extract<RegisterResponse, { verificationRequired: true }> {
+export function isVerificationRequired<T extends object>(
+  res: T,
+): res is Extract<T, { verificationRequired: true }> {
   return 'verificationRequired' in res;
 }
 
@@ -60,7 +64,7 @@ export { useAuthSession };
 export function useLogin() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (body: LoginRequest): Promise<AuthResponse> => {
+    mutationFn: async (body: LoginRequest): Promise<LoginResponse> => {
       if (isLovableMode) {
         await delay();
         return authResponseMock(
@@ -69,12 +73,15 @@ export function useLogin() {
             : { username: body.identifier },
         );
       }
-      return post<AuthResponse>('/api/v1/auth/login', {
+      return post<LoginResponse>('/api/v1/auth/login', {
         ...body,
         deviceInfo: body.deviceInfo ?? getDeviceInfo(),
       });
     },
     onSuccess: (res) => {
+      // An account that never confirmed its address answers here too. There
+      // is no session to store in that case; the caller shows the code step.
+      if (isVerificationRequired(res)) return;
       setAuthSession({
         accessToken: res.accessToken,
         refreshToken: res.refreshToken,
