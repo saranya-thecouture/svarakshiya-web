@@ -185,7 +185,6 @@ function UserRow({
                 >
                   {active && <Check className="size-3.5" />}
                   <span>{r.name}</span>
-                  <span className="text-[10px] text-muted-foreground">({r.rank})</span>
                 </button>
               );
             })}
@@ -233,8 +232,8 @@ function RolePermissionsCard({
         <div>
           <div className="flex items-center gap-2">
             <h3 className="text-sm font-bold text-foreground">{role.name}</h3>
-            <Badge variant="outline" className="text-[10px]">
-              {role.slug} • rank {role.rank}
+            <Badge variant="outline" className="font-mono text-[10px]">
+              {role.slug}
             </Badge>
             <span className="text-xs text-muted-foreground">
               {role.userCount} {role.userCount === 1 ? 'user' : 'users'}
