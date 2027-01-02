@@ -675,6 +675,33 @@ export function useAdminRbacMutations() {
     onSuccess: invalidate,
   });
 
+  /**
+   * Creates a role.
+   *
+   * Roles are data — what one opens is whatever courses and channels list
+   * it — so making one is safe. Permissions are not creatable anywhere: the
+   * API checks keys it names in its own source, so one invented here would
+   * be a key nothing reads.
+   */
+  const createRole = useMutation({
+    mutationFn: (body: { slug: string; name: string; permissionKeys?: string[] }) =>
+      apiFetch('/api/v1/admin/roles', {
+        method: 'POST',
+        body: JSON.stringify(body),
+      }),
+    onSuccess: invalidate,
+  });
+
+  /** Renames a role. Its grants and everything it opens are untouched. */
+  const renameRole = useMutation({
+    mutationFn: ({ slug, ...body }: { slug: string; name?: string; newSlug?: string }) =>
+      apiFetch(`/api/v1/admin/roles/${encodeURIComponent(slug)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ name: body.name, slug: body.newSlug }),
+      }),
+    onSuccess: invalidate,
+  });
+
   const updateRolePermissions = useMutation({
     mutationFn: ({ slug, permissionKeys }: { slug: string; permissionKeys: string[] }) =>
       apiFetch(`/api/v1/admin/roles/${encodeURIComponent(slug)}/permissions`, {
@@ -684,7 +711,14 @@ export function useAdminRbacMutations() {
     onSuccess: invalidate,
   });
 
-  return { createUser, updateUserRoles, updateUserStatus, updateRolePermissions };
+  return {
+    createUser,
+    updateUserRoles,
+    updateUserStatus,
+    updateRolePermissions,
+    createRole,
+    renameRole,
+  };
 }
 
 /* ------------------------------------------------------------------ *

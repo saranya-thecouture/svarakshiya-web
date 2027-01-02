@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import {
   Check,
   KeyRound,
+  Plus,
   Search,
   Shield,
   UserCheck,
@@ -11,6 +12,16 @@ import {
   X,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
+
+/** A role slug: lower-case, hyphenated, matching what the API accepts. */
+function slugify(value: string): string {
+  return value
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 60);
+}
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -436,7 +447,7 @@ function AdminUsersPage() {
   const session = useAuthSession();
   const { data: usersData, isLoading: usersLoading } = useAdminUsers();
   const { data: rbacData, isLoading: rbacLoading } = useAdminRbac();
-  const { createUser, updateUserRoles, updateUserStatus, updateRolePermissions } =
+  const { createUser, updateUserRoles, updateUserStatus, updateRolePermissions, createRole } =
     useAdminRbacMutations();
 
   const [subTab, setSubTab] = useState<'users' | 'roles'>('users');
@@ -501,6 +512,33 @@ function AdminUsersPage() {
       toast.success(`Permissions updated for ${slug}`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Failed to update permissions');
+    }
+  };
+
+  const [newRoleName, setNewRoleName] = useState('');
+  const [newRoleSlug, setNewRoleSlug] = useState('');
+  const [creatingRole, setCreatingRole] = useState(false);
+
+  /**
+   * Creates a role with nothing attached.
+   *
+   * A new role opens nothing until a course or channel lists it, which is the
+   * point: it is how one course is sold on its own rather than to everyone at
+   * a tier. Permissions are granted afterwards, on its own card.
+   */
+  const handleCreateRole = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const name = newRoleName.trim();
+    const slug = newRoleSlug.trim() || slugify(name);
+    if (!name || !slug) return;
+    try {
+      await createRole.mutateAsync({ name, slug });
+      toast.success(`Role "${name}" created`);
+      setNewRoleName('');
+      setNewRoleSlug('');
+      setCreatingRole(false);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to create the role');
     }
   };
 
@@ -627,6 +665,73 @@ function AdminUsersPage() {
         </Card>
       ) : (
         <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs text-muted-foreground">
+              A role opens whatever courses and channels list it. Create one per thing you sell,
+              rather than sharing one across everything at a price.
+            </p>
+            {!creatingRole && (
+              <Button
+                type="button"
+                size="sm"
+                className="gap-2"
+                onClick={() => setCreatingRole(true)}
+              >
+                <Plus className="size-4" />
+                New role
+              </Button>
+            )}
+          </div>
+
+          {creatingRole && (
+            <Card className="p-4">
+              <form onSubmit={handleCreateRole} className="space-y-3">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="new-role-name">Name</Label>
+                    <Input
+                      id="new-role-name"
+                      value={newRoleName}
+                      onChange={(e) => setNewRoleName(e.target.value)}
+                      placeholder="2-Day Blouse Masterclass"
+                      required
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="new-role-slug">Slug</Label>
+                    <Input
+                      id="new-role-slug"
+                      value={newRoleSlug}
+                      onChange={(e) => setNewRoleSlug(e.target.value.toLowerCase())}
+                      placeholder={slugify(newRoleName) || 'blouse-masterclass'}
+                      className="font-mono"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Left blank, it follows the name.
+                    </p>
+                  </div>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  The role starts with no permissions and opens nothing. Tick its permissions below
+                  once it exists, and list it on the course it is sold with.
+                </p>
+                <div className="flex justify-end gap-2">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setCreatingRole(false)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button type="submit" size="sm" disabled={createRole.isPending}>
+                    {createRole.isPending ? 'Creating…' : 'Create role'}
+                  </Button>
+                </div>
+              </form>
+            </Card>
+          )}
+
           {allRoles.map((role) => (
             <RolePermissionsCard
               key={`${role.slug}-${role.permissionKeys.join(',')}`}
